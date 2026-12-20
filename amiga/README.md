@@ -202,6 +202,45 @@ ticks, and the map is drawn then anyway.
 Requirements: AGA, a 68060 with FPU and 68060.library installed (common with a Blizzard 1260),
 AmigaOS 3.x and about 32 MB of fast RAM.
 
+### The installer page (GitHub Pages)
+
+`web/install/` is a page where players drop the two DOS discs (ISO images, or RAR, ZIP or 7-Zip
+archives holding them), choose "Minimal" or "With the videos" and get `conquer.lha`: the same
+drawer as `amiga-package.ts` makes. Everything runs in the browser and nothing is uploaded.
+
+```bash
+cd tools && npx tsx src/pages.ts
+```
+
+builds the page in `build-m68k/pages`: the page, libarchive.js (RAR, ZIP and 7-Zip, from
+`tools/node_modules`), `base.lha` (the stripped game, its icon with the logo from the title screen,
+`ref/icon/conquer-logo-200x100-v3.png` from `logo-icon.ts`, and `ReadMe.txt`, compressed with
+`lha`, which must be installed) and `build.json` (the version, and the size and SHA-256 of every
+disc file, read from `amiga/ORIGINAL-FILES.md`). To look at it, run the preview configuration
+`installer` or `node tools/serve.mjs build-m68k/pages`. `--publish` also commits the page to the
+branch `gh-pages`; pushing it and turning on Pages for that branch is done by hand.
+
+On the page:
+
+- An ISO image is read in place (`iso.js`, ISO 9660 without Joliet); each file is a slice of
+  the dropped file. An archive is opened with libarchive.js, which holds the whole archive and
+  the unpacked image in memory, about 1–1.5 GB per disc.
+- The disc is told by its volume label (`GDI`, `NOD`) or the size of `GENERAL.MIX`. Every MIX
+  file is checked against `build.json` (SHA-256; the videos by size only). A file with another
+  size or hash is marked as not the known v1.22 file, but can still be used.
+- `lha.js` writes level-2 headers and stores the MIX files without compression (`-lh0-`): they
+  hardly shrink, and the archive can refer to the dropped files instead of copying them. The
+  game's own files come first, as they are in `base.lha`, then `CONQUER.INI` (`PlayIntro=yes`
+  with the videos) and the MIX files.
+- Where the browser has `showSaveFilePicker` (Chrome, Edge) the file is chosen first and
+  written in 16 MB pieces; elsewhere the archive is a Blob that is downloaded.
+
+Tested in the browser pane (Chromium) with the v1.22 ISO images, a ZIP holding the GDI image
+and a RAR with another game's ISO image: the archives pass `lha t` and unpack to the same files
+as `data-dos/`. LhA on Workbench 3.1 in FS-UAE unpacked the minimal archive ("all files OK"),
+and the game started from the drawer. Not yet tried: Firefox and Safari, a RAR of the C&C
+discs, and a real Amiga.
+
 ## Screen and input
 
 The main loop, the ticks, VBlank and what happens over time are described in

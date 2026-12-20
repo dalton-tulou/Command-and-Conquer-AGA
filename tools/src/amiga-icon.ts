@@ -172,8 +172,17 @@ export function amigaIcon(o: IconOptions): Buffer {
 
 export const gameIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-icon.png");
 
-/** The icon shipped with the game: PAL by default, NTSC as the commented-out choice. */
-export function gameIcon(): Buffer {
-  const picture = fs.existsSync(gameIconPng) ? iconPictureFromPng(gameIconPng) : undefined;
+/**
+ * The C&C logo from the title screen (TITLE.CPS), made by logo-icon.ts; the installer page's
+ * package uses it.
+ */
+export const logoIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-logo-200x100-v3.png");
+
+/**
+ * The icon shipped with the game: PAL by default, NTSC as the commented-out choice. The
+ * picture is png (gameIconPng by default) if it exists.
+ */
+export function gameIcon(png = gameIconPng): Buffer {
+  const picture = fs.existsSync(png) ? iconPictureFromPng(png) : undefined;
   return amigaIcon({ type: "tool", picture, toolTypes: ["DISPLAY=PAL", "(DISPLAY=NTSC)"] });
 }

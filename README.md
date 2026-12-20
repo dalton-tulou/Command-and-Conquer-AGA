@@ -60,6 +60,13 @@ Package for a real Amiga. The result ends up in `build-m68k/package/CnC`:
 cd tools && npx tsx src/amiga-package.ts
 ```
 
+Players can make the same package from their own discs on the installer page (`web/install/`,
+for GitHub Pages; see [amiga/README.md](amiga/README.md), "The installer page"):
+
+```bash
+cd tools && npx tsx src/pages.ts
+```
+
 ## Documents
 
 - [amiga/README.md](amiga/README.md): building, running in FS-UAE and on a real Amiga,

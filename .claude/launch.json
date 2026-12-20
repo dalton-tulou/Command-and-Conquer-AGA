@@ -6,6 +6,13 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["tools/serve.mjs"],
       "port": 5180
+    },
+    {
+      "name": "installer",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/serve.mjs", "build-m68k/pages"],
+      "env": { "PORT": "5181" },
+      "port": 5181
     }
   ]
 }
