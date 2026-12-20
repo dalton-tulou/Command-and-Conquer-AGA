@@ -10,6 +10,16 @@
 ; - decodes roughly 43kSamples/second on a 7.14MHz A500 to signed 8bit output format
 ;
 ; Written by: Mikael Kalms, 2009-09-26 / 2017-10-24
+;
+; From https://github.com/Kalmalyzer/adpcm-68k (commit 69361d8, MIT license, see LICENSE.md).
+; Changed for the Amiga port of Vanilla Conquer (Westwood .AUD files):
+; - each byte is decoded low nibble first, then high nibble (Westwood/SOS order;
+;   the original takes the high nibble first)
+; - the XDEFs before the Decode routines name ADPCMDecoder_16Bit_Decode and
+;   ADPCMDecoder_8Bit_Decode (they named a non-existent ADPCMDecoder_Decode)
+; - every routine takes its arguments on the stack and keeps d2-d7/a2-a6, so it
+;   can be called from C (m68k-amigaos-gcc); prototypes in ADPCMDecoder68000.h.
+;   The "in:" lists below give the C arguments in order.
 
 		include	ADPCMDecoder68000.i
 
@@ -22,6 +32,8 @@
 ; It must be called before any other ADPCM decoder functions are called.
 		
 		XDEF	ADPCMDecoder_InitTables
+		XDEF	_ADPCMDecoder_InitTables
+_ADPCMDecoder_InitTables
 ADPCMDecoder_InitTables
 		tst.b	ADPCMInitialized
 		bne.s	.initialized
@@ -84,29 +96,33 @@ ADPCMDecoder_InitTables
 ; This is a convenience function that can be used to decode an entire
 ; ADPCM-compressed stream at once.
 ;
-; The input should be d0/2 bytes large.
-; The output will be d0*2 bytes large.
+; The input should be numSamples/2 bytes large.
+; The output will be numSamples*2 bytes large.
 ;
 ; in:
-; d0.l		num samples (must be even)
-; a0		input
-; a1		output
+; input
+; output
+; num samples (must be even)
 
 		XDEF	ADPCMDecoder_16Bit
+		XDEF	_ADPCMDecoder_16Bit
+_ADPCMDecoder_16Bit
 ADPCMDecoder_16Bit
-		move.l	a2,-(sp)
 		sub.w	#ADPCMDecoderState_SIZEOF,sp
-		move.l	sp,a2
+		move.l	sp,a0
+		move.l	ADPCMDecoderState_SIZEOF+8(sp),-(sp)	; output
+		move.l	ADPCMDecoderState_SIZEOF+4+4(sp),-(sp)	; input
+		move.l	a0,-(sp)				; state
+		bsr	ADPCMDecoder_16Bit_Init
+		lea	12(sp),sp
 
-		move.l	d0,-(sp)
-		bsr.s	ADPCMDecoder_16Bit_Init
-		move.l	(sp)+,d0
-
-		move.l	a2,a0
-		bsr.s	ADPCMDecoder_16Bit_Decode
+		move.l	sp,a0
+		move.l	ADPCMDecoderState_SIZEOF+12(sp),-(sp)	; num samples
+		move.l	a0,-(sp)				; state
+		bsr	ADPCMDecoder_16Bit_Decode
+		addq.l	#8,sp
 
 		add.w	#ADPCMDecoderState_SIZEOF,sp
-		move.l	(sp)+,a2
 		rts
 
 
@@ -114,16 +130,19 @@ ADPCMDecoder_16Bit
 ; This will initialize the decoder. Call it once before decoding a chunk of a stream.
 ;
 ; in:
-; a0		input
-; a1		output
-; a2		decoder state
+; decoder state
+; input
+; output
 
 		XDEF	ADPCMDecoder_16Bit_Init
+		XDEF	_ADPCMDecoder_16Bit_Init
+_ADPCMDecoder_16Bit_Init
 ADPCMDecoder_16Bit_Init
-		move.l	a0,ADPCMDecoderState_ReadPtr(a2)
-		move.l	a1,ADPCMDecoderState_WritePtr(a2)
-		clr.w	ADPCMDecoderState_Index(a2)
-		clr.w	ADPCMDecoderState_ValPred(a2)
+		move.l	4(sp),a0
+		move.l	8(sp),ADPCMDecoderState_ReadPtr(a0)
+		move.l	12(sp),ADPCMDecoderState_WritePtr(a0)
+		clr.w	ADPCMDecoderState_Index(a0)
+		clr.w	ADPCMDecoderState_ValPred(a0)
 		rts
 
 ;------------------------------------------------------------------------------------
@@ -136,12 +155,16 @@ ADPCMDecoder_16Bit_Init
 ; The output will be d0*2 bytes large.
 ;
 ; in:
-; d0.l		num samples (must be even)
-; a0		Decoder state
+; decoder state
+; num samples (must be even)
 
-		XDEF	ADPCMDecoder_Decode
+		XDEF	ADPCMDecoder_16Bit_Decode
+		XDEF	_ADPCMDecoder_16Bit_Decode
+_ADPCMDecoder_16Bit_Decode
 ADPCMDecoder_16Bit_Decode
 		movem.l	d2-d7/a2-a6,-(sp)
+		move.l	4+11*4(sp),a0		; decoder state
+		move.l	8+11*4(sp),d0		; num samples
 
 		move.l	d0,d7
 		lsr.l	#1,d7
@@ -166,8 +189,8 @@ ADPCMDecoder_16Bit_Decode
 .samplePair
 		move.b	(a6)+,d0		; 8
 		move.w	d0,d1			; 4
-		and.b	#$f,d1			; 8
-		lsr.b	#4,d0			; 16
+		lsr.b	#4,d1			; 16	; Westwood: second sample = high nibble
+		and.b	#$f,d0			; 8	; Westwood: first sample = low nibble
 						; = 36
 
 .firstSample
@@ -246,29 +269,33 @@ ADPCMDecoder_16Bit_Decode
 ; This is a convenience function that can be used to decode an entire
 ; ADPCM-compressed stream at once.
 ;
-; The input should be d0/2 bytes large.
-; The output will be d0 bytes large.
+; The input should be numSamples/2 bytes large.
+; The output will be numSamples bytes large.
 ;
 ; in:
-; d0.l		num samples (must be even)
-; a0		input
-; a1		output
+; input
+; output
+; num samples (must be even)
 
 		XDEF	ADPCMDecoder_8Bit
+		XDEF	_ADPCMDecoder_8Bit
+_ADPCMDecoder_8Bit
 ADPCMDecoder_8Bit
-		move.l	a2,-(sp)
 		sub.w	#ADPCMDecoderState_SIZEOF,sp
-		move.l	sp,a2
+		move.l	sp,a0
+		move.l	ADPCMDecoderState_SIZEOF+8(sp),-(sp)	; output
+		move.l	ADPCMDecoderState_SIZEOF+4+4(sp),-(sp)	; input
+		move.l	a0,-(sp)				; state
+		bsr	ADPCMDecoder_8Bit_Init
+		lea	12(sp),sp
 
-		move.l	d0,-(sp)
-		bsr.s	ADPCMDecoder_8Bit_Init
-		move.l	(sp)+,d0
-
-		move.l	a2,a0
-		bsr.s	ADPCMDecoder_8Bit_Decode
+		move.l	sp,a0
+		move.l	ADPCMDecoderState_SIZEOF+12(sp),-(sp)	; num samples
+		move.l	a0,-(sp)				; state
+		bsr	ADPCMDecoder_8Bit_Decode
+		addq.l	#8,sp
 
 		add.w	#ADPCMDecoderState_SIZEOF,sp
-		move.l	(sp)+,a2
 		rts
 
 
@@ -276,16 +303,19 @@ ADPCMDecoder_8Bit
 ; This will initialize the decoder. Call it once before decoding a chunk of a stream.
 ;
 ; in:
-; a0		input
-; a1		output
-; a2		decoder state
+; decoder state
+; input
+; output
 
 		XDEF	ADPCMDecoder_8Bit_Init
+		XDEF	_ADPCMDecoder_8Bit_Init
+_ADPCMDecoder_8Bit_Init
 ADPCMDecoder_8Bit_Init
-		move.l	a0,ADPCMDecoderState_ReadPtr(a2)
-		move.l	a1,ADPCMDecoderState_WritePtr(a2)
-		clr.w	ADPCMDecoderState_Index(a2)
-		clr.w	ADPCMDecoderState_ValPred(a2)
+		move.l	4(sp),a0
+		move.l	8(sp),ADPCMDecoderState_ReadPtr(a0)
+		move.l	12(sp),ADPCMDecoderState_WritePtr(a0)
+		clr.w	ADPCMDecoderState_Index(a0)
+		clr.w	ADPCMDecoderState_ValPred(a0)
 		rts
 
 ;------------------------------------------------------------------------------------
@@ -298,12 +328,16 @@ ADPCMDecoder_8Bit_Init
 ; The output will be d0 bytes large.
 ;
 ; in:
-; d0.l		num samples (must be even)
-; a0		Decoder state
+; decoder state
+; num samples (must be even)
 
-		XDEF	ADPCMDecoder_Decode
+		XDEF	ADPCMDecoder_8Bit_Decode
+		XDEF	_ADPCMDecoder_8Bit_Decode
+_ADPCMDecoder_8Bit_Decode
 ADPCMDecoder_8Bit_Decode
 		movem.l	d2-d7/a2-a6,-(sp)
+		move.l	4+11*4(sp),a0		; decoder state
+		move.l	8+11*4(sp),d0		; num samples
 
 		move.l	d0,d7
 		lsr.l	#1,d7
@@ -329,8 +363,8 @@ ADPCMDecoder_8Bit_Decode
 
 		move.b	(a6)+,d0		; 8
 		move.w	d0,d1			; 4
-		and.b	#$f,d1			; 8
-		lsr.b	#4,d0			; 16
+		lsr.b	#4,d1			; 16	; Westwood: second sample = high nibble
+		and.b	#$f,d0			; 8	; Westwood: first sample = low nibble
 						; = 36
 
 .firstSample
