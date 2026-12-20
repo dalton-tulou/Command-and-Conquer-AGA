@@ -65,7 +65,11 @@
 
   ul { padding-left: 1.2rem; margin: .4rem 0; }
   footer { margin-top: 3rem; color: var(--dim); font-size: .85rem; border-top: 1px solid var(--line); padding-top: 1rem; }
-  @media (max-width: 34rem) { .discs { grid-template-columns: 1fr; } }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: 1rem 0 .4rem; }
+  .shots figure { margin: 0; }
+  .shots img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
+  .shots figcaption { color: var(--dim); font-size: .9rem; margin-top: .3rem; }
+  @media (max-width: 34rem) { .discs, .shots { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -113,6 +117,13 @@
       <b>NTSC</b><span class="size">320×200, 60 Hz</span>
       <small>The picture of the PC original.</small></label>
   </div>
+  <div class="shots">
+    <figure><img src="screen-pal.png" width="960" height="720" alt="GDI mission 1 on PAL: the landing on the beach, 320×256">
+      <figcaption>PAL, 320×256</figcaption></figure>
+    <figure><img src="screen-ntsc.png" width="960" height="720" alt="GDI mission 1 on NTSC: the landing on the beach, 320×200">
+      <figcaption>NTSC, 320×200</figcaption></figure>
+  </div>
+  <p class="lead">GDI's first mission in FS-UAE, shown at the same size: PAL pixels are flatter, NTSC pixels taller.</p>
   <p class="lead">This goes in the icon (the tool type <code>DISPLAY</code>), and can be changed
     later in the icon's Information on Workbench.</p>
 
