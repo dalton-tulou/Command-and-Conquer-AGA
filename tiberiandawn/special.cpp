@@ -305,6 +305,20 @@ int Fetch_Difficulty(void)
     */
     TextButtonClass okbutton(1, TXT_OK, TPF_BUTTON, (x + w) - (bwidth + 20 * factor), (y + h) - (18 * factor), bwidth);
     TextButtonClass cancelbutton(3, TXT_CANCEL, TPF_BUTTON, x + (20 * factor), (y + h) - (18 * factor), bwidth);
+    /*
+    **	At 320x200 the button font does not fit "Cancel" in the fixed width: widen both buttons
+    **	to the wider text (OK keeps its right edge).
+    */
+    {
+        TextButtonClass okfit(1, TXT_OK, TPF_BUTTON, 0, 0);
+        TextButtonClass cancelfit(3, TXT_CANCEL, TPF_BUTTON, 0, 0);
+        int fit = okfit.Width > cancelfit.Width ? okfit.Width : cancelfit.Width;
+        if (fit > bwidth) {
+            okbutton.X -= fit - bwidth;
+            okbutton.Width = fit;
+            cancelbutton.Width = fit;
+        }
+    }
     GadgetClass* buttonlist = &okbutton;
     cancelbutton.Add(*buttonlist);
 

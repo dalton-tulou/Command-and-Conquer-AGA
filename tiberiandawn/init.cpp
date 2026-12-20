@@ -57,6 +57,42 @@
 **	Function prototypes for this module **
 *****************************************/
 static void Play_Intro(bool for_real = false);
+
+/*
+** The DOS score font SCOREFNT.FNT draws its letters in colors 2, 4, 6, 8 and 14, which the
+** original font palettes of the score, side choice and map screens map to green, yellow
+** and so on. Vanilla Conquer's palettes are the Windows ones, made for fonts in colors
+** 1-5, so move the font's colors there: 2,4,6,8,14 -> 1,2,3,4,5.
+** (Without this DOS mode used GRAD6FNT.FNT, which with these palettes draws gray letters
+** with a green outline.)
+*/
+static void* Load_DOS_Score_Font(void)
+{
+    unsigned char* font = (unsigned char*)Load_Alloc_Data(CCFileClass("SCOREFNT.FNT"));
+    if (!font) {
+        return nullptr;
+    }
+    static const unsigned char map[16] = {0, 1, 1, 3, 2, 5, 3, 7, 4, 9, 10, 11, 12, 13, 5, 15};
+    int offsets = le16toh(*(uint16_t*)(font + 6));
+    int widths = le16toh(*(uint16_t*)(font + 8));
+    int data = le16toh(*(uint16_t*)(font + 10));
+    int heights = le16toh(*(uint16_t*)(font + 12));
+    int count = font[17] + 1;
+    int end = data;
+    for (int c = 0; c < count; c++) {
+        int start = le16toh(*(uint16_t*)(font + offsets + c * 2));
+        int lines = le16toh(*(uint16_t*)(font + heights + c * 2)) >> 8;
+        int bytes = ((font[widths + c] + 1) >> 1) * lines;
+        if (start + bytes > end) {
+            end = start + bytes;
+        }
+    }
+    /* Glyphs can share data, so remap the whole data block once. */
+    for (int i = data; i < end; i++) {
+        font[i] = (unsigned char)(map[font[i] & 0x0F] | (map[font[i] >> 4] << 4));
+    }
+    return font;
+}
 void Init_CDROM_Access(void);
 
 extern unsigned int RandNumb;
@@ -240,7 +276,10 @@ bool Init_Game(int, char*[])
         MapFontPtr = Font6Ptr; // Fixes ingame helpbox
         Green12FontPtr = Font3Ptr;
         Green12GradFontPtr = GradFont6Ptr;
-        ScoreFontPtr = GradFont6Ptr;
+        ScoreFontPtr = Load_DOS_Score_Font();
+        if (!ScoreFontPtr) {
+            ScoreFontPtr = GradFont6Ptr;
+        }
     }
 
     CCDebugString("C&C95 - About to set palette\n");
@@ -356,8 +395,16 @@ bool Init_Game(int, char*[])
         found = Find_First(scan_path, 0, &ffd);
         while (found) {
             char* ptr = (char*)ffd->GetName();
-            new MFCD(ptr);
-            MFCD::Cache(ptr);
+            /*
+            ** The pattern is meant for the expansion mixfiles (sc-000.mix etc.), but on a
+            ** case-insensitive file system it also finds the music, SCORES.MIX (39 MB in
+            ** the DOS version), which would be read into memory whole. The music is
+            ** registered on its own further down and streamed.
+            */
+            if (stricmp(ptr, "SCORES.MIX") != 0) {
+                new MFCD(ptr);
+                MFCD::Cache(ptr);
+            }
             found = Find_Next(ffd);
         }
         if (ffd) {
@@ -431,6 +478,17 @@ bool Init_Game(int, char*[])
         if (!MoviesMix)
             MoviesMix = new MFCD("MOVIES.MIX"); // Never cached.
                                                 //	}
+#ifdef __amigaos__
+        /*
+        ** Amiga, DOS data: GENERAL.MIX next to the game is the GDI disc's, with the GDI missions
+        ** (SCG*). The Nod missions (SCB*, from mission 2 on) are only in the Nod disc's
+        ** GENERAL.MIX, in disk2/. Registered after the GDI one, so files in both come from it.
+        */
+        if (CCFileClass("disk2/general.mix").Is_Available()) {
+            new MFCD("disk2/general.mix"); // Never cached.
+            DBG_INFO("Nod missions: disk2/general.mix registered");
+        }
+#endif
 
         /*
         **	Register the score mixfile.
