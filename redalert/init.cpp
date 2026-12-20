@@ -603,6 +603,20 @@ bool Select_Game(bool fade)
             if (Special.IsFromInstall)
                 selection = SEL_START_NEW_GAME;
 
+#ifdef AMIGA_PROTO
+            /*
+            ** Debug: AMIGA_START=1 skips the menu once and starts Allied mission 1 on normal;
+            ** AMIGA_SIDE=soviet the Soviet one, AMIGA_MISSION=<n> mission n (variant A, east).
+            */
+            static bool amiga_autostart_done = false;
+            bool amiga_autostart = false;
+            if (selection == SEL_NONE && !amiga_autostart_done && getenv("AMIGA_START")) {
+                amiga_autostart_done = true;
+                amiga_autostart = true;
+                selection = SEL_START_NEW_GAME;
+            }
+#endif
+
             if (selection == SEL_NONE) {
 #ifdef FIXIT_ANTS
                 AntsEnabled = false;
@@ -714,6 +728,28 @@ bool Select_Game(bool fade)
             **	SEL_START_NEW_GAME: Play the game
             */
             case SEL_START_NEW_GAME:
+#ifdef AMIGA_PROTO
+                if (amiga_autostart) {
+                    Scen.CDifficulty = DIFF_NORMAL;
+                    Scen.Difficulty = DIFF_NORMAL;
+                    Scen.CarryOverMoney = 0;
+                    BuildLevel = 10;
+                    IsTanyaDead = false;
+                    SaveTanya = false;
+                    Whom = HOUSE_GOOD;
+                    const char* side = getenv("AMIGA_SIDE");
+                    const char* mission = getenv("AMIGA_MISSION");
+                    int n = (mission && atoi(mission) > 0) ? atoi(mission) : 1;
+                    char name[_MAX_FNAME + _MAX_EXT];
+                    snprintf(name, sizeof(name), "SC%c%02dEA.INI", (side && (side[0] == 's' || side[0] == 'S')) ? 'U' : 'G', n);
+                    Scen.Set_Scenario_Name(name);
+                    DBG_INFO("AMIGA_START: %s", name);
+                    Theme.Fade_Out();
+                    Session.Type = GAME_NORMAL;
+                    process = false;
+                    break;
+                }
+#endif
                 if (Special.IsFromInstall) {
                     Scen.CDifficulty = DIFF_NORMAL;
                     Scen.Difficulty = DIFF_NORMAL;
@@ -951,11 +987,16 @@ bool Select_Game(bool fade)
                     if (PacketTransport)
                         delete PacketTransport;
 
+#ifdef __amigaos__
+                    /* No network game on the Amiga (the menu offers null modem instead). */
+                    if (false) {
+#else
                     PacketTransport = new UDPInterfaceClass;
                     assert(PacketTransport != NULL);
 
                     WWDebugString("RA95 - About to call Init_Network.\n");
                     if (Session.Type == GAME_IPX && Init_Network() && Remote_Connect()) {
+#endif
 #ifdef FIXIT_VERSION_3
                         Options.ScoreVolume = Options.MultiScoreVolume;
 #else

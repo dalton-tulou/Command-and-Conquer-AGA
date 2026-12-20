@@ -21,7 +21,8 @@
  *              machines can run at once (see uae-nullmodem.ts)
  *   --serial-port N  the Amiga serial port listens on TCP 127.0.0.1:N
  *   --arg WORD extra Shell argument for CONQUER (e.g. BAUD=19200)
- *   --ini LINE extra line at the end of CONQUER.INI (e.g. --ini [SDLHotkeys] --ini KeyScrollUp=273)
+ *   --ini LINE extra line at the end of CONQUER.INI or REDALERT.INI (e.g. --ini [SDLHotkeys] --ini KeyScrollUp=273)
+ *   --ra       Red Alert: build-m68k-ra/vanillara with data-ra/ (REDALERT.INI, DOSMode=yes)
  *
  * Paths can be overridden with FS_UAE, UAE_KICKSTART, UAE_WORKBENCH (Workbench
  * directory), GAME_DATA (MIX files), GAME_BUILD (cross build directory) and
@@ -35,6 +36,7 @@ import path from "node:path";
 
 const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const args = process.argv.slice(2);
+let ra = false;
 const envs: string[] = [];
 let seconds = 0;
 let ntsc: boolean | undefined;
@@ -55,6 +57,7 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i] === "--serial-port") serialPort = Number(args[++i]);
   else if (args[i] === "--arg") gameArgs.push(args[++i]);
   else if (args[i] === "--ini") iniLines.push(args[++i]);
+  else if (args[i] === "--ra") ra = true;
   else {
     console.error(`unknown argument ${args[i]}`);
     process.exit(1);
@@ -66,9 +69,9 @@ const kickstart =
   process.env.UAE_KICKSTART ?? path.join(os.homedir(), "Documents/FS-UAE/Kickstarts/kick31-a1200.rom");
 const workbench = process.env.UAE_WORKBENCH ?? path.join(os.homedir(), "Documents/FS-UAE/Hard Drives/DH0");
 ntsc ??= false;
-const data = path.resolve(process.env.GAME_DATA ?? path.join(repo, "data-dos"));
-const build = path.resolve(process.env.GAME_BUILD ?? path.join(repo, "build-m68k"));
-const exe = path.join(build, "vanillatd");
+const data = path.resolve(process.env.GAME_DATA ?? path.join(repo, ra ? "data-ra" : "data-dos"));
+const build = path.resolve(process.env.GAME_BUILD ?? path.join(repo, ra ? "build-m68k-ra" : "build-m68k"));
+const exe = path.join(build, ra ? "vanillara" : "vanillatd");
 const gccPrefix = process.env.AMIGA_GCC_PREFIX ?? path.join(os.homedir(), "opt/amiga-gcc/16.2-rc27");
 const strip = path.join(gccPrefix, "bin/m68k-amigaos-strip");
 
@@ -76,8 +79,8 @@ for (const [what, p] of [
   ["FS-UAE", fsuae],
   ["Kickstart", kickstart],
   ["Workbench directory", workbench],
-  ["game data", path.join(data, "conquer.mix")],
-  ["vanillatd (cross build)", exe],
+  ["game data", path.join(data, ra ? "REDALERT.MIX" : "conquer.mix")],
+  [ra ? "vanillara (cross build)" : "vanillatd (cross build)", exe],
   ["m68k-amigaos-strip", strip],
 ]) {
   if (!fs.existsSync(p)) {
@@ -90,9 +93,10 @@ const dir = path.join(build, instance ? `uae-${instance}` : "uae");
 const boot = path.join(dir, "boot");
 fs.mkdirSync(path.join(boot, "S"), { recursive: true });
 execFileSync(strip, ["-o", path.join(boot, "CONQUER"), exe]);
+fs.rmSync(path.join(boot, ra ? "CONQUER.INI" : "REDALERT.INI"), { force: true });
 fs.writeFileSync(
-  path.join(boot, "CONQUER.INI"),
-  ["[Paths]", "DataPath=DH1:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "", "[Intro]", `PlayIntro=${intro ? "yes" : "no"}`, "", ...iniLines, ""].join("\n"),
+  path.join(boot, ra ? "REDALERT.INI" : "CONQUER.INI"),
+  ["[Paths]", "DataPath=DH1:", "", "[Video]", "Windowed=no", "HardwareCursor=no", ...(ra ? ["DOSMode=yes"] : []), "", "[Intro]", `PlayIntro=${intro ? "yes" : "no"}`, "", ...iniLines, ""].join("\n"),
 );
 fs.writeFileSync(
   path.join(boot, "S/Startup-Sequence"),

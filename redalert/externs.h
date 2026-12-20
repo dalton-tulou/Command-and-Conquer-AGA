@@ -435,7 +435,12 @@ extern int ReadyToQuit;          // Are we about to exit cleanly
 extern bool InDebugger;          // Are we being run from a debugger
 void Memory_Error_Handler(void); // Memory error handler function
 #include "common/debugstring.h"
+#ifdef __amigaos__
+/* Amiga: the startup steps go to debug.log (with time stamps), without the trailing newline. */
+#define WWDebugString(x) DBG_INFO("%.*s", (int)strcspn((x), "\n"), (x))
+#else
 #define WWDebugString(x) DBG_LOG(x)
+#endif
 #ifndef REMASTER_BUILD
 #define GlyphX_Debug_Print(x) DBG_LOG(x)
 #endif

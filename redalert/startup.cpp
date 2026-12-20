@@ -39,6 +39,18 @@
 #include "settings.h"
 #include "common/paths.h"
 #include "common/utfargs.h"
+#include "common/amiga_trace.h"
+#include "common/amiga_stats.h"
+
+#ifdef __amigaos__
+/*
+** Minimum stack size: libnix's startup allocates a new stack of this size if the Shell or
+** Workbench gives less (needs the linker flag -u ___stkswap, see CMakeLists.txt).
+*/
+extern "C" {
+unsigned long __stack = 1000000;
+}
+#endif
 
 extern char RedAlertINI[_MAX_PATH];
 
@@ -275,10 +287,35 @@ int DLL_Startup(const char* command_line_in)
 }
 #endif //REMASTER_BUILD
 
+#ifdef __amigaos__
+extern "C" int Amiga_Set_Priority(void);                       // amiga_env.c
+extern "C" void Amiga_Parse_Display(int* argc, char*** argv); // amiga_env.c
+extern "C" int Amiga_Pal;
+#include "common/amiga_version.h"
+#endif
+
 int main(int argc, char* argv[])
 {
+    Amiga_Trace("main");
+#ifdef __amigaos__
+    /* PAL/NTSC from the Shell arguments or the icon's tool types; also handles a Workbench start. */
+    Amiga_Parse_Display(&argc, &argv);
+#endif
     UtfArgs args(argc, argv);
+#if defined(__amigaos__) && defined(AMIGA_LOG)
+    /* AmigaOS 3 shells cannot redirect stderr: also write the log to a file. */
+    Debug_String_File("PROGDIR:debug.log");
+#endif
     WWDebugString("RA95 - Starting up.\n");
+#ifdef __amigaos__
+    {
+        DBG_INFO("%s", Amiga_Version_String + 6); /* without "$VER: " */
+        int pri = Amiga_Set_Priority();
+        DBG_INFO("Task priority %d (AMIGA_PRI)", pri);
+        DBG_INFO("Display: %s (PAL or NTSC on the command line or as tool type DISPLAY)",
+                 Amiga_Pal ? "PAL 320x256" : "NTSC 320x200");
+    }
+#endif
 
     if (Ram_Free(MEM_NORMAL) < 7000000) {
         printf(TEXT_NO_RAM);
@@ -695,7 +732,7 @@ void Emergency_Exit(int code)
     /*
     ** Post a message to our message handler to tell it to clean up.
     */
-#ifdef SDL_BUILD
+#if defined(SDL_BUILD) && !defined(__amigaos__) // No SDL library on the Amiga: exit() below.
     SDL_Event sdlevent;
     sdlevent.type = SDL_QUIT;
     SDL_PushEvent(&sdlevent);

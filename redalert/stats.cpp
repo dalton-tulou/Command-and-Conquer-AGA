@@ -376,6 +376,7 @@ void Send_Statistics_Packet(void)
                 char szIPAddress[30];
                 Session.Players[0]->Address.Get_Address(net, node);
                 sprintf(szIPAddress, "%i.%i.%i.%i", node[0], node[1], node[2], node[3]);
+#ifndef __amigaos__ // No name lookup on the Amiga: the null modem game has no IP address.
                 if (strcmp(szIPAddress, "255.255.255.255") == 0) {
 
                     //	Ok. It's not set. Let's try to get it ourselves...
@@ -414,6 +415,7 @@ void Send_Statistics_Packet(void)
                     //						debugprint( "gethostname failed with %i, error %i\n", iRes, LastSocketError
                     //);
                 }
+#endif
                 stats.Add_Field(FIELD_PLAYER1_IP, (char*)szIPAddress);
                 Session.Players[1]->Address.Get_Address(net, node);
                 sprintf(szIPAddress, "%i.%i.%i.%i", node[0], node[1], node[2], node[3]);

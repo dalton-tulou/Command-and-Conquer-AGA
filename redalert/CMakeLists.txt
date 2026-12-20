@@ -257,6 +257,11 @@ if(BUILD_VANILLARA)
     target_compile_definitions(VanillaRA PUBLIC $<$<CONFIG:Debug>:_DEBUG> ${VANILLA_DEFS})
     target_include_directories(VanillaRA PUBLIC ${CMAKE_SOURCE_DIR} .)
     target_link_libraries(VanillaRA commonv ${VANILLA_LIBS} ${STATIC_LIBS})
+    if(AMIGAOS)
+        # libnix's stack swap: a new stack of __stack bytes (set in startup.cpp) if the
+        # Shell or Workbench gives less.
+        target_link_options(VanillaRA PRIVATE -Wl,-u,___stkswap)
+    endif()
     set_target_properties(VanillaRA PROPERTIES OUTPUT_NAME vanillara)
     if(MAP_EDITORRA)
         target_compile_definitions(VanillaRA PUBLIC INTERNAL_VERSION)

@@ -85,6 +85,7 @@
 #include "common/vqaloader.h"
 #include "common/settings.h"
 #include "common/winasm.h"
+#include "common/amiga_stats.h"
 
 int RESFACTOR = 2;
 
@@ -1797,11 +1798,17 @@ bool Main_Loop()
     if (!Session.Play) {
         if (SpecialDialog == SDLG_NONE && GameInFocus) {
             WWMouse->Erase_Mouse(&HidPage, true);
-            Map.Input(input, x, y);
-            if (input) {
-                Keyboard_Process(input);
+            {
+                AMIGA_TIME(AMIGA_T_INPUT);
+                Map.Input(input, x, y);
+                if (input) {
+                    Keyboard_Process(input);
+                }
             }
-            Map.Render();
+            {
+                AMIGA_TIME(AMIGA_T_RENDER);
+                Map.Render();
+            }
         }
     }
 
@@ -1826,7 +1833,10 @@ bool Main_Loop()
     /*
     **	AI logic operations are performed here.
     */
-    Logic.AI();
+    {
+        AMIGA_TIME(AMIGA_T_LOGIC);
+        Logic.AI();
+    }
     TimeQuake = false;
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
     if (!PendingTimeQuake) {
@@ -1981,7 +1991,11 @@ bool Main_Loop()
 #endif
     BEnd(BENCH_GAME_FRAME);
 
-    Sync_Delay();
+    Amiga_Time_Tick();
+    {
+        AMIGA_TIME(AMIGA_T_SYNC);
+        Sync_Delay();
+    }
     return (!GameActive);
 }
 
@@ -2367,6 +2381,13 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn, bool immediate)
     Play_Movie_GlyphX(name, theme, immediate);
     return;
 #else
+
+#ifdef AMIGA_PROTO
+    /* Test starts (AMIGA_START) skip the videos unless AMIGA_VIDEO=1. */
+    if (getenv("AMIGA_START") && !getenv("AMIGA_VIDEO")) {
+        return;
+    }
+#endif
 
 #ifdef CHEAT_KEYS
 //	Mono_Printf("Movie: %s\n", name);
