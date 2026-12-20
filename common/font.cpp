@@ -35,12 +35,14 @@
 #include "font.h"
 
 #include "gbuffer.h"
+#include "amiga_b2.h"
 #include "file.h"
 #include "memflag.h"
 #include "endianness.h"
 
 #include <errno.h>
 #include <string.h>
+#include <algorithm>
 
 int FontXSpacing = 0;
 int FontYSpacing = 0;
@@ -316,6 +318,32 @@ struct FontHeader
 int Buffer_Print(void* thisptr, const char* string, int x, int y, int fground, int bground)
 {
     GraphicViewPortClass& vp = *static_cast<GraphicViewPortClass*>(thisptr);
+#ifdef AMIGA_PROTO
+    /*
+    ** B2: print into a full resolution strip as wide as the viewport, then blend
+    ** its row pairs into the halved page. Index 0 is left untouched by the font
+    ** when the background is 0, so it doubles as "transparent".
+    */
+    if (Amiga_Halved(vp) && string != nullptr && FontPtr != nullptr) {
+        int lines = 1;
+        for (const char* s = string; *s; ++s) {
+            lines += (*s == '\n' || *s == '\r');
+        }
+        int w = vp.Get_Width();
+        int fh = reinterpret_cast<const FontHeader*>(FontPtr)->MaxHeight;
+        int h = fh + (lines - 1) * std::max(1, fh + FontYSpacing);
+        h = std::min(vp.Get_Height() - y, h);
+        if (h <= 0 || y < 0) {
+            return 0;
+        }
+        uint8_t* tmp = Amiga_Temp(1, w * h);
+        memset(tmp, 0, w * h);
+        GraphicBufferClass strip(w, h, tmp);
+        Buffer_Print(static_cast<GraphicViewPortClass*>(&strip), string, x, 0, fground, bground);
+        Amiga_Half_Blit(vp, 0, y, w, h, tmp, w, true);
+        return 0;
+    }
+#endif
     const FontHeader* fntheader = reinterpret_cast<const FontHeader*>(FontPtr);
     int pitch = vp.Get_XAdd() + vp.Get_Width() + vp.Get_Pitch();
     unsigned char* offset = y * pitch + reinterpret_cast<unsigned char*>(vp.Get_Offset());

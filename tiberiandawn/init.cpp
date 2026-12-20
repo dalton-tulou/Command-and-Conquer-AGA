@@ -986,6 +986,9 @@ bool Select_Game(bool fade)
 #endif
 
             if (selection == SEL_NONE) {
+#ifdef AMIGA_PROTO
+                Amiga_Release_Blend_Table();
+#endif
                 //				selection = Main_Menu(0);
                 selection = Main_Menu(ATTRACT_MODE_TIMEOUT);
             }

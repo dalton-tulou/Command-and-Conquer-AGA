@@ -18,6 +18,36 @@ Only the game itself: campaign and skirmish, with the DOS discs' VQA videos if t
 - **Tools:** written in TypeScript/Node.
 - **Sidebar:** 6 visible icon rows instead of 4; in PAL 320×256 it extends down over the extra
   rows.
+- **The hires track (this branch):** the decisions below on 640×512, B2, fonts and the sidebar
+  apply to the hires track, which is kept as a possible later path.
+  - **Coordinates:** the game believes the screen is 640×512. The mouse's Y is multiplied by 2.
+    The game logic does not change.
+  - **Halving (B2, chosen 2026-12-09):** everything is drawn directly in 640×256 with
+    pre-blended graphics. The drawing layer (sprites, rectangles, lines, text, blit) divides Y
+    by 2 and chooses the version by Y parity. The C2P becomes a normal one, without a table.
+    - The TS tool blends row pairs through a 64 KB table per theater (color A + color B →
+      nearest palette color) and makes two versions (even/odd row) of everything that moves
+      freely: vehicles, infantry, aircraft, projectiles, explosions.
+    - One version is enough for everything that sits in the grid: terrain, tiberium, walls,
+      buildings. Needs even Y scrolling (see below).
+    - **Edge rule "keep":** row pairs with a transparent row keep the unit's pixel. "Drop" makes
+      the infantry too thin.
+    - **Table rules:** the water (32–38) and color 255 cycle and are never a result; a pair that
+      contains one of them keeps it. Player colors (176–191) are only blended with each other,
+      so that they can be swapped per player.
+    - Shadows (index 4) and the stealth tank change the already drawn background and work as
+      usual in 640×256.
+    - Tested in `tools/src/blendtest.ts`: 1,389 of 163,840 pixels differ from table-in-C2P
+      (variant A), only in the units' outlines.
+    - Variant A (table in the C2P) remains in the Mac prototype as a quality reference.
+  - **Even Y scrolling:** the map's pixel Y is rounded to an even number, so the row pairs never
+    change. The finished bitplane picture can then be moved with the blitter (horizontally and
+    vertically) or the copper (vertically) instead of going through the C2P again.
+  - **Sidebar:** C&C95's own layout with the original constants, 6 visible icon rows instead of
+    4. Precomputed in one version since it does not scroll. The sidebar button is kept so that
+    the battlefield can take the whole width.
+  - **Fonts:** pre-blended versions like all other graphics. Text usually ends up at fixed
+    positions, so one version is probably enough. Redrawn fonts are a possible improvement.
 - **Mouse pointer:** AGA hardware sprite.
 - **Sound (revised 2026-12-10):** everything is mixed in software into one mono stream at 22 kHz
   and played as 14 bits on Paula (all four channels: high/low byte on both sides). No conversion
@@ -40,6 +70,11 @@ Only the game itself: campaign and skirmish, with the DOS discs' VQA videos if t
 ## Performance budget (estimate)
 
 - Full-screen C2P: ~20–30 ms (the chip RAM bus). Hence only changed areas.
+- With B2 no table is needed in the C2P, and drawing is done in half the number of pixels.
+- Measured in the Mac prototype (GDI mission 1, per rendered frame, mostly black map): while
+  scrolling 25–30 % of the screen changes, but with even Y scrolling and a moved bitplane
+  picture only 2–3 % is left. With odd scrolling allowed it is ~15 %.
+  Needs measuring again per game tick, on a revealed map and in battle.
 - Goal: 15–20 fps in heavy missions; the game logic runs at 15 ticks/s.
 
 ## Phases
@@ -438,12 +473,12 @@ Only the game itself: campaign and skirmish, with the DOS discs' VQA videos if t
 
 ## The hires track (640×512 in B2, branch `hires`)
 
-Paused 2026-12-10 for the DOS track and moved from `main` to the branch `hires` on 2026-12-20.
-There you find the B2 mode (`amiga_b2.cpp`, `amiga_blend.cpp` and the halved paths in the drawing
+Paused 2026-12-10 for the DOS track and moved from `main` to this branch, `hires`, on
+2026-12-20. Here you find the B2 mode (`amiga_b2.cpp`, `amiga_blend.cpp` and the halved paths in the drawing
 routines), the Hires screen 640×256 in `amiga_screen.c`, the Mac preview in
 `video_sdl1.cpp`/`video_sdl2.cpp`, even Y scrolling, `--hires` in `amiga-package.ts` and
 `uae-game.ts`, `amiga/screentest`, the tools `blend.ts`, `blendtest.ts`, `font.ts`, `fonttest.ts`
-and `uae-screentest.ts`, `docs/ritlager.md` and `mockup.html`. The decisions on coordinates,
+and `uae-screentest.ts`, `docs/drawing-layer.md` and `mockup.html`. The decisions on coordinates,
 halving, edge rules and fonts are there too.
 
 - **Came along to the DOS track:** own AGA screen (`amiga_screen.c`), merge C2P, partial C2P
@@ -459,7 +494,7 @@ halving, edge rules and fonts are there too.
 - **Open in the hires track:**
   - **The fonts must be looked at** (decided 2026-12-09). In B2 the text gets bolder: the dot of
     the i runs into the stem and "a" looks like "e" in the 6-point font. On the Amiga the fonts
-    must also be pre-blended in their color indexes (see `docs/ritlager.md`, section 6).
+    must also be pre-blended in their color indexes (see `docs/drawing-layer.md`, section 6).
     Alternative: redrawn fonts in half height.
     Comparison (2026-12-09, `tools/src/fonttest.ts`, pictures in `tools/out/fonttest`):
     - Half-height fonts where each character keeps the rows that best cover the row pairs ("best

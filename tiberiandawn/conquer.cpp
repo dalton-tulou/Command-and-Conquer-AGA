@@ -2596,7 +2596,8 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn)
 
 #ifdef __amigaos__
     /*
-    ** Amiga: the DOS videos (320x200, shown 1:1). A video that is not in
+    ** Amiga: videos only on the DOS track (320x200, shown 1:1). The hires track would get
+    ** 640x400 frames that are not halved for its 640x256 screen. A video that is not in
     ** disk1/movies.mix or disk2/movies.mix is skipped (VQA_Open fails).
     */
     if (!Amiga_Movie_Available(name)) {

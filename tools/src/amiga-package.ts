@@ -1,22 +1,25 @@
 /*
  * Builds a directory to copy to a real Amiga: build-m68k/package/CONQUER (the DOS game,
- * data-dos/, 320x200).
+ * data-dos/, 320x200) or, with --hires, build-m68k/package-hires/CONQUER (the Win95 data,
+ * data/, for the paused 640x512 track).
  *
  *   CONQUER/CONQUER     the game, stripped (sets its own stack, see startup.cpp)
  *   CONQUER/CONQUER.info  its icon: tool type DISPLAY=PAL (or NTSC) for a Workbench start
  *   CONQUER/CONQUER.INI   data path PROGDIR: (the MIX files are next to the game); the intro
  *                     on the first start when the videos are included
  *   CONQUER/ReadMe.txt   the players' readme (amiga/ReadMe.txt, English, plain ASCII)
- *   CONQUER/*.mix         the MIX files the game needs, without other languages
+ *   CONQUER/*.mix         the MIX files the game needs, without other languages (and without
+ *                     audio in the hires package)
  *   CONQUER/disk2/general.mix
- *                     the Nod disc's GENERAL.MIX: the Nod missions from 2 on
+ *                     the Nod disc's GENERAL.MIX: the Nod missions from 2 on (DOS package)
  *   CONQUER/disk1/movies.mix, CONQUER/disk2/movies.mix
  *                     the videos of the GDI and Nod discs, when disk1/ and disk2/ in the
- *                     data directory have them (~800 MB); the game
+ *                     data directory have them (DOS package only, ~800 MB); the game
  *                     skips the videos it cannot find
  *
- * Usage: tsx src/amiga-package.ts [--all] [--no-movies]
- *   --all        copy every MIX file (including other languages)
+ * Usage: tsx src/amiga-package.ts [--all] [--hires] [--no-movies]
+ *   --all        copy every MIX file (including music, speech and other languages)
+ *   --hires      the Win95 data (data/) into build-m68k/package-hires/CONQUER
  *   --no-movies  leave the videos out
  *
  * Paths can be overridden with GAME_DATA (MIX files), GAME_BUILD (cross build directory)
@@ -30,8 +33,9 @@ import path from "node:path";
 
 const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const all = process.argv.includes("--all");
-const movies = !process.argv.includes("--no-movies");
-const data = path.resolve(process.env.GAME_DATA ?? path.join(repo, "data-dos"));
+const hires = process.argv.includes("--hires");
+const movies = !hires && !process.argv.includes("--no-movies");
+const data = path.resolve(process.env.GAME_DATA ?? path.join(repo, hires ? "data" : "data-dos"));
 const build = path.resolve(process.env.GAME_BUILD ?? path.join(repo, "build-m68k"));
 const exe = path.join(build, "vanillatd");
 const gccPrefix = process.env.AMIGA_GCC_PREFIX ?? path.join(os.homedir(), "opt/amiga-gcc/16.2-rc27");
@@ -49,12 +53,15 @@ for (const [what, p] of [
 }
 
 /*
- * French, German and Japanese variants are left out. The package has music (scores.mix),
- * effects (sounds.mix), speech (speech.mix) and unit voices (aud.mix).
+ * French, German and Japanese variants. The hires package also leaves out the audio
+ * (the sound driver is only set up for the DOS track); the DOS package has music
+ * (scores.mix), effects (sounds.mix), speech (speech.mix) and unit voices (aud.mix).
  */
-const skipped = [/(fre|ger|jap)\.mix$/];
+const languages = [/(fre|ger|jap)\.mix$/];
+const audio = [/^aud\.mix$/, /^scores\.mix$/, /^sounds\.mix$/, /^zounds\.mix$/, /^speec/, /^talk/];
+const skipped = hires ? [...languages, ...audio] : languages;
 
-const out = path.join(build, "package/CONQUER");
+const out = path.join(build, hires ? "package-hires/CONQUER" : "package/CONQUER");
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 execFileSync(strip, ["-o", path.join(out, "CONQUER"), exe]);
@@ -80,8 +87,8 @@ for (const name of fs.readdirSync(data).sort()) {
   copied.push(name.toLowerCase());
 }
 
-/* The Nod disc's GENERAL.MIX (the Nod missions from 2 on). */
-{
+/* The Nod disc's GENERAL.MIX (the Nod missions from 2 on), DOS package only. */
+if (!hires) {
   const from = ["GENERAL.MIX", "general.mix"].map((n) => path.join(data, "disk2", n)).find((f) => fs.existsSync(f));
   if (from) {
     fs.mkdirSync(path.join(out, "disk2"), { recursive: true });

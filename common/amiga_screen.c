@@ -36,9 +36,10 @@
 #include <proto/timer.h>
 
 /*
-** Set by Amiga_Screen_Open: 320x256 PAL Lores or 320x200 NTSC Lores.
+** Set by Amiga_Screen_Open: 640x256 PAL Hires (the halved 640x512 game), 320x256 PAL Lores
+** or 320x200 NTSC Lores (DOS game).
 */
-static int WIDTH = 320;
+static int WIDTH = 640;
 static int HEIGHT = 256;
 
 /*
@@ -60,6 +61,7 @@ static int picture_row(int sy)
     int y = sy - view_y;
     return y < 0 ? 0 : (y >= view_h ? view_h - 1 : y);
 }
+static int y_scale = 2;
 #define DEPTH  8
 
 static struct Screen* screen;
@@ -274,6 +276,8 @@ int Amiga_Screen_Open(int width, int height)
     HEIGHT = height;
     view_y = 0;
     view_h = height;
+    int lores = width <= 320;
+    y_scale = lores ? 1 : 2;
 
     /* AGA is off until SetPatch or this call turns it on. */
     SetChipRev(SETCHIPREV_BEST);
@@ -283,14 +287,16 @@ int Amiga_Screen_Open(int width, int height)
     }
 
     /*
-    ** 200 rows: NTSC first, since 200 rows fill an NTSC screen. Without the
+    ** Lores (DOS game), 200 rows: NTSC first, since 200 rows fill an NTSC screen. Without the
     ** NTSC monitor (a PAL machine without DEVS:Monitors/NTSC) the default monitor is used,
     ** which on PAL shows 200 of 256 rows. 256 rows: PAL, then the default monitor.
     */
     static const ULONG ntsc_modes[] = {NTSC_MONITOR_ID | LORES_KEY, DEFAULT_MONITOR_ID | LORES_KEY};
     static const ULONG pal_modes[] = {PAL_MONITOR_ID | LORES_KEY, DEFAULT_MONITOR_ID | LORES_KEY};
-    const ULONG* modes = height > 200 ? pal_modes : ntsc_modes;
-    for (int m = 0; m < 2 && !screen; m++) {
+    static const ULONG hires_modes[] = {PAL_MONITOR_ID | HIRES_KEY};
+    const ULONG* modes = !lores ? hires_modes : (height > 200 ? pal_modes : ntsc_modes);
+    int mode_count = lores ? 2 : 1;
+    for (int m = 0; m < mode_count && !screen; m++) {
         display_id = modes[m];
         screen = OpenScreenTags(NULL,
                             SA_ErrorCode, (ULONG)&screen_err,
@@ -305,13 +311,14 @@ int Amiga_Screen_Open(int width, int height)
                             SA_Draggable, FALSE,
                             SA_Interleaved, FALSE,
                             TAG_DONE);
-        if (!screen && m == 0) {
+        if (!screen && lores && m == 0) {
             /* NTSC/PAL failed: usually the monitor is not in DEVS:Monitors. Kept for the log. */
             first_mode_error = (long)screen_err;
         }
     }
     if (!screen) {
-        error_text = height > 200 ? "OpenScreenTags failed (Lores 320x256x8)" : "OpenScreenTags failed (Lores 320x200x8)";
+        error_text = !lores ? "OpenScreenTags failed (PAL Hires 640x256x8)"
+                            : (height > 200 ? "OpenScreenTags failed (Lores 320x256x8)" : "OpenScreenTags failed (Lores 320x200x8)");
         return 0;
     }
     if (screen->RastPort.BitMap->Depth < DEPTH) {
@@ -421,7 +428,7 @@ void Amiga_Screen_Palette(const unsigned char* rgb)
     load_palette(rgb);
 }
 
-#define LOADING_W 240
+#define LOADING_W (WIDTH >= 640 ? 320 : 240)
 #define LOADING_H 32
 #define LOADING_X ((WIDTH - LOADING_W) / 2)
 #define LOADING_Y ((HEIGHT - LOADING_H) / 2)
@@ -505,7 +512,7 @@ void Amiga_Screen_Loading(int percent, const char* text)
 }
 
 /*
-** C2P: 32 pixels at a time with the merge method.
+** C2P: 32 pixels at a time with the merge method (see amiga/screentest).
 */
 #define MERGE(a, b, mask, shift)                                                                                       \
     {                                                                                                                  \
@@ -782,7 +789,7 @@ void Amiga_Screen_Scroll(int dx, int dy, int x, int y, int w, int h)
     }
     int bw0 = kw0 - (dx > 0 && s ? 1 : 0), bw1 = kw1 + (dx < 0 && s ? 1 : 0);
     int nw = bw1 - bw0;
-    if (!scroll_force || (x & 15) || (w & 15) || adx >= w || ady >= h || y < 0 || y + h > view_h
+    if (!scroll_force || y_scale != 1 || (x & 15) || (w & 15) || adx >= w || ady >= h || y < 0 || y + h > view_h
         || view_y != 0 || view_h != HEIGHT || kw1 <= kw0 || swap_pending || scroll_forced || kalms_bplsize % bpr
         || (long)(DEPTH - 1) * plane_rows + hh > 32767) {
         /*
@@ -1228,6 +1235,9 @@ static void set_view(int h)
 
 void Amiga_Screen_Set_View(int rows)
 {
+    if (WIDTH > 320) {
+        return; /* Only the DOS (Lores) game has 320x200 menus on a taller screen. */
+    }
     set_view(rows <= 0 || rows > HEIGHT ? HEIGHT : rows);
 }
 
@@ -1254,6 +1264,11 @@ unsigned long Amiga_Screen_Changed_Groups(void)
 unsigned long Amiga_Screen_Groups(void)
 {
     return (unsigned long)(WIDTH / 32) * view_h;
+}
+
+int Amiga_Screen_Y_Scale(void)
+{
+    return y_scale;
 }
 
 unsigned long Amiga_Screen_Display_ID(void)

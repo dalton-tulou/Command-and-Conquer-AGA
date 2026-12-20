@@ -11,6 +11,10 @@
 // with this program. If not, see https://github.com/electronicarts/CnC_Remastered_Collection
 #include "linear.h"
 #include "graphicsviewport.h"
+#include "amiga_b2.h"
+#ifdef AMIGA_PROTO
+#include "gbuffer.h"
+#endif
 #include <algorithm>
 #include <string.h>
 
@@ -43,6 +47,60 @@ int Linear_Blit_To_Linear(void* thisptr,
 
     h = (dst_y + h) > dst_vp.Get_Height() ? dst_vp.Get_Height() - 1 - dst_y : h;
     w = (dst_x + w) > dst_vp.Get_Width() ? dst_vp.Get_Width() - 1 - dst_x : w;
+
+#ifdef AMIGA_PROTO
+    {
+        bool sh = Amiga_Halved(src_vp);
+        bool dh = Amiga_Halved(dst_vp);
+        if (sh || dh) {
+            if (h <= 0 || w <= 0) {
+                return 0;
+            }
+            if (!sh) {
+                /* Full resolution source into a halved page: blend row pairs. */
+                Amiga_Half_Blit(dst_vp, dst_x, dst_y, w, h, src + src_x + src_y * src_pitch, src_pitch, use_key != 0);
+                return 0;
+            }
+            if (!dh) {
+                /* Halved page into a full resolution buffer: repeat each row. */
+                for (int i = 0; i < h; ++i) {
+                    const unsigned char* s = Amiga_Row(src_vp, src_y + i) + src_x;
+                    unsigned char* d = dst + dst_x + (dst_y + i) * dst_pitch;
+                    for (int j = 0; j < w; ++j) {
+                        if (!use_key || s[j] != 0) {
+                            d[j] = s[j];
+                        }
+                    }
+                }
+                return 0;
+            }
+            /* Page to page: copy halved rows. Scrolling keeps Y even, so parity matches. */
+            int rows = (Amiga_Abs_Y(dst_vp, dst_y + h - 1) >> 1) - (Amiga_Abs_Y(dst_vp, dst_y) >> 1) + 1;
+            unsigned char* sp = Amiga_Row(src_vp, src_y) + src_x;
+            unsigned char* dp = Amiga_Row(dst_vp, dst_y) + dst_x;
+            int step = 1;
+            if (sp < dp) {
+                sp += (rows - 1) * src_pitch;
+                dp += (rows - 1) * dst_pitch;
+                step = -1;
+            }
+            for (int i = 0; i < rows; ++i) {
+                if (use_key) {
+                    for (int j = 0; j < w; ++j) {
+                        if (sp[j] != 0) {
+                            dp[j] = sp[j];
+                        }
+                    }
+                } else {
+                    memmove(dp, sp, w);
+                }
+                sp += step * src_pitch;
+                dp += step * dst_pitch;
+            }
+            return 0;
+        }
+    }
+#endif
 
     // move our pointers to the start locations
     src += src_x + src_y * src_pitch;
@@ -121,6 +179,32 @@ bool Linear_Scale_To_Linear(void* thisptr,
     if (src_width <= 0 || src_height <= 0 || dst_width <= 0 || dst_height <= 0) {
         return true;
     }
+
+#ifdef AMIGA_PROTO
+    /*
+    ** B2: scale a full resolution source (radar tiles, icons) into a full resolution
+    ** strip, then blend it into the halved page.
+    */
+    if (Amiga_Halved(dst_vp) && !Amiga_Halved(src_vp)) {
+        uint8_t* tmp = Amiga_Temp(1, dst_width * dst_height);
+        memset(tmp, 0, dst_width * dst_height);
+        GraphicBufferClass strip(dst_width, dst_height, tmp);
+        Linear_Scale_To_Linear(thisptr,
+                               static_cast<GraphicViewPortClass*>(&strip),
+                               src_x,
+                               src_y,
+                               0,
+                               0,
+                               src_width,
+                               src_height,
+                               dst_width,
+                               dst_height,
+                               trans,
+                               remap);
+        Amiga_Half_Blit(dst_vp, dst_x, dst_y, dst_width, dst_height, tmp, dst_width, trans);
+        return true;
+    }
+#endif
 
     int src_x0 = src_x;
     int src_y0 = src_y;

@@ -11,6 +11,7 @@
 // with this program. If not, see https://github.com/electronicarts/CnC_Remastered_Collection
 #include "debugstring.h"
 #include "graphicsviewport.h"
+#include "amiga_b2.h"
 #include "keyframe.h"
 #include "shape.h"
 #include <string.h>
@@ -1403,6 +1404,40 @@ void Buffer_Frame_To_Page(int x,
     unsigned char* src = frame_data + ms_img_offset;
     int dst_pitch = pitch - blit_width;
     int src_pitch = width - blit_width;
+
+#ifdef AMIGA_PROTO
+    /*
+    ** B2: blend the clipped frame's row pairs first (in shape colors, so house remap,
+    ** fading and shadows still apply afterwards), then draw the halved frame with the
+    ** normal blitter. On the Amiga this blended frame is loaded pre-made, one version
+    ** per Y parity.
+    */
+    if (Amiga_Halved(viewport) && blit_height > 0 && blit_width > 0) {
+        bool trans = (blit_style & 1) != 0;
+        const uint8_t* ghost = (blit_style & 2) ? ghost_lookup : nullptr;
+        int abs0 = Amiga_Abs_Y(viewport, ystart);
+        int abs1 = abs0 + blit_height - 1;
+        int rows = (abs1 >> 1) - (abs0 >> 1) + 1;
+        uint8_t* half = Amiga_Temp(0, rows * blit_width);
+        for (int r = 0; r < rows; ++r) {
+            int ra = 2 * ((abs0 >> 1) + r) - abs0;
+            int rb = ra + 1;
+            bool av = ra >= 0;
+            bool bv = rb < blit_height;
+            const uint8_t* a = src + (intptr_t)(av ? ra : 0) * width;
+            const uint8_t* b = src + (intptr_t)(bv ? rb : 0) * width;
+            uint8_t* d = half + r * blit_width;
+            for (int i = 0; i < blit_width; ++i) {
+                int c = Amiga_Pair(a[i], av, b[i], bv, trans, ghost);
+                d[i] = c < 0 ? 0 : (uint8_t)c;
+            }
+        }
+        unsigned char* hdst = Amiga_Row(viewport, ystart) + xstart;
+        OldShapeJumpTable[blit_style & 0xF](
+            blit_width, rows, hdst, half, dst_pitch, 0, ghost_lookup, ghost_table, fade_table, fade_count);
+        return;
+    }
+#endif
 
     // Use "new" line drawing routines that appear to have been added during the windows port.
     if (!use_old_drawer) {

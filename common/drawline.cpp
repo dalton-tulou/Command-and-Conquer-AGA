@@ -11,7 +11,9 @@
 // with this program. If not, see https://github.com/electronicarts/CnC_Remastered_Collection
 #include "drawline.h"
 #include "graphicsviewport.h"
+#include "amiga_b2.h"
 #include <string.h>
+#include <stdlib.h>
 
 // Clipping functions for line drawing.
 static unsigned Line_Get_Clipping(GraphicViewPortClass& view, int x, int y)
@@ -133,6 +135,31 @@ void Buffer_Draw_Line(void* this_object, int sx, int sy, int dx, int dy, unsigne
             }
         }
     }
+
+#ifdef AMIGA_PROTO
+    if (Amiga_Halved(vp)) {
+        /* Plot in game coordinates, store on the halved row. */
+        int ddx = abs(dx - sx), ddy = -abs(dy - sy);
+        int stx = sx < dx ? 1 : -1, sty = sy < dy ? 1 : -1;
+        int err = ddx + ddy;
+        while (true) {
+            Amiga_Row(vp, sy)[sx] = color;
+            if (sx == dx && sy == dy) {
+                break;
+            }
+            int e2 = 2 * err;
+            if (e2 >= ddy) {
+                err += ddy;
+                sx += stx;
+            }
+            if (e2 <= ddx) {
+                err += ddx;
+                sy += sty;
+            }
+        }
+        return;
+    }
+#endif
 
     dy -= sy;
 

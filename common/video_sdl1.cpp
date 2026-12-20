@@ -44,6 +44,9 @@
 #include "wwmouse.h"
 #include "settings.h"
 #include "debugstring.h"
+#ifdef AMIGA_PROTO
+#include "amiga_b2.h"
+#endif
 
 #include <SDL.h>
 
@@ -118,7 +121,15 @@ bool Set_Video_Mode(int w, int h, int bits_per_pixel)
         win_flags |= SDL_FULLSCREEN;
     }
 
+#ifdef AMIGA_PROTO
+    /*
+    ** Amiga: the game is 640x512 but draws B2 (pre-blended) into the top 256 rows
+    ** of its pages, so the screen is 640x256.
+    */
+    window = SDL_SetVideoMode(w, h / 2, 8, win_flags);
+#else
     window = SDL_SetVideoMode(w, h, 8, win_flags);
+#endif
     if (window == nullptr) {
         DBG_ERROR("SDL_SetVideoMode failed: %s", SDL_GetError());
         Reset_Video_Mode();
@@ -181,7 +192,11 @@ void Toggle_Video_Fullscreen()
 void Get_Video_Scale(float& x, float& y)
 {
     x = 1.0f;
+#ifdef AMIGA_PROTO
+    y = 0.5f;
+#else
     y = 1.0f;
+#endif
 }
 
 void Set_Video_Cursor_Clip(bool clipped)
@@ -225,6 +240,9 @@ void Get_Video_Mouse(int& x, int& y)
         y = hwcursor.Y;
     } else {
         SDL_GetMouseState(&x, &y);
+#ifdef AMIGA_PROTO
+        y *= 2;
+#endif
     }
 }
 
@@ -360,6 +378,9 @@ void Set_DD_Palette(void* rpalette)
     }
 
     SDL_SetPalette(window, SDL_PHYSPAL, physpal, 0, 256);
+#ifdef AMIGA_PROTO
+    Amiga_Set_Blend_Palette((const unsigned char*)physpal, sizeof(SDL_Color));
+#endif
 
     /*
     ** Cursor needs to be updated when palette changes.
@@ -482,7 +503,13 @@ public:
 
     void RenderSurface()
     {
+#ifdef AMIGA_PROTO
+        /* B2: the finished 640x256 image is the top half of the page. */
+        SDL_Rect half = {0, 0, (Uint16)window->w, (Uint16)window->h};
+        SDL_BlitSurface(surface, &half, window, NULL);
+#else
         SDL_BlitSurface(surface, NULL, window, NULL);
+#endif
 
         if (!Get_Mouse_State() && hwcursor.Surface != nullptr) {
             /*
@@ -494,7 +521,11 @@ public:
             Get_Video_Mouse(x, y);
 
             dst.x = x - hwcursor.HotX;
+#ifdef AMIGA_PROTO
+            dst.y = (y - hwcursor.HotY) / 2;
+#else
             dst.y = y - hwcursor.HotY;
+#endif
             dst.w = hwcursor.Surface->w;
             dst.h = hwcursor.Surface->h;
 
@@ -540,7 +571,6 @@ VideoSurface* Video::CreateSurface(int w, int h, GBC_Enum flags)
 }
 
 #ifdef AMIGA_PROTO
-/* Only the Amiga screen moves the picture with the blitter on a scroll. */
 void Amiga_Note_Scroll(int, int, int, int, int, int)
 {
 }

@@ -11,6 +11,7 @@
 // with this program. If not, see https://github.com/electronicarts/CnC_Remastered_Collection
 #include "endianness.h"
 #include "graphicsviewport.h"
+#include "amiga_b2.h"
 #include <string.h>
 #include <stdint.h>
 
@@ -103,6 +104,34 @@ void Init_Stamps(const IconControlType* iconset)
     }
 }
 
+#ifdef AMIGA_PROTO
+/*
+** B2: copy the (clipped) tile with any remap applied, then blend its row pairs into
+** the halved page. Tiles sit on even rows, so on the Amiga one pre-blended version
+** of each tile is enough. Source rows are IconWidth apart.
+*/
+static void Amiga_Stamp(GraphicViewPortClass& vp,
+                        int icon_index,
+                        int x,
+                        int y,
+                        int w,
+                        int h,
+                        const void* remapper,
+                        const uint8_t* src)
+{
+    uint8_t* tmp = Amiga_Temp(1, w * h);
+    const uint8_t* remap = static_cast<const uint8_t*>(remapper);
+    for (int i = 0; i < h; ++i) {
+        for (int j = 0; j < w; ++j) {
+            uint8_t c = src[i * IconWidth + j];
+            tmp[i * w + j] = remap ? remap[c] : c;
+        }
+    }
+    bool trans = remap != nullptr || TransFlagPtr[icon_index] != 0;
+    Amiga_Half_Blit(vp, x, y, w, h, tmp, w, trans);
+}
+#endif
+
 void Buffer_Draw_Stamp(void* thisptr, void* icondata, int icon, int x, int y, const void* remapper)
 {
     GraphicViewPortClass& viewport = *static_cast<GraphicViewPortClass*>(thisptr);
@@ -119,6 +148,12 @@ void Buffer_Draw_Stamp(void* thisptr, void* icondata, int icon, int x, int y, co
     int32_t icon_index = MapPtr != nullptr ? MapPtr[icon] : icon;
 
     if (icon_index < IconCount) {
+#ifdef AMIGA_PROTO
+        if (Amiga_Halved(viewport)) {
+            Amiga_Stamp(viewport, icon_index, x, y, IconWidth, IconHeight, remapper, &StampPtr[IconSize * icon_index]);
+            return;
+        }
+#endif
 
         int32_t fullpitch = viewport.Get_Pitch() + viewport.Get_XAdd() + viewport.Get_Width();
         uint8_t* dst = x + y * fullpitch + reinterpret_cast<uint8_t*>(viewport.Get_Offset());
@@ -222,6 +257,13 @@ void Buffer_Draw_Stamp_Clip(void const* thisptr,
                 blit_height = height - ystart;
             }
 
+#ifdef AMIGA_PROTO
+            GraphicViewPortClass& vpw = const_cast<GraphicViewPortClass&>(viewport);
+            if (Amiga_Halved(vpw)) {
+                Amiga_Stamp(vpw, icon_index, xstart, ystart, blit_width, blit_height, remapper, src);
+                return;
+            }
+#endif
             int full_pitch = viewport.Get_Pitch() + viewport.Get_XAdd() + viewport.Get_Width();
             uint8_t* dst = xstart + ystart * full_pitch + reinterpret_cast<uint8_t*>(viewport.Get_Offset());
             int dst_pitch = full_pitch - blit_width;

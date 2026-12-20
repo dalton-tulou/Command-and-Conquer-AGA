@@ -1,5 +1,6 @@
 #include "drawmisc.h"
 #include "gbuffer.h"
+#include "amiga_b2.h"
 #include <string.h>
 
 #ifdef _WIN32
@@ -32,6 +33,13 @@ void Fat_Put_Pixel(int x, int y, int value, int size, GraphicViewPortClass& gvp)
     if ((unsigned)y >= (unsigned)gvp.Get_Height() || (unsigned)x >= (unsigned)gvp.Get_Width()) {
         return;
     }
+
+#ifdef AMIGA_PROTO
+    if (Amiga_Halved(gvp)) {
+        gvp.Fill_Rect(x, y, x + size - 1, y + size - 1, value);
+        return;
+    }
+#endif
 
     buf = reinterpret_cast<char*>(x + (gvp.Get_Pitch() + gvp.Get_XAdd() + gvp.Get_Width()) * y + gvp.Get_Offset());
     w = size;

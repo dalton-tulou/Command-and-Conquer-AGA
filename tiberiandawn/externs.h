@@ -62,6 +62,9 @@
 #define GBUFF_INIT_WIDTH  1536
 #define GBUFF_INIT_HEIGHT 1536
 #endif
+#elif defined(AMIGA_PROTO)
+#define GBUFF_INIT_WIDTH  640
+#define GBUFF_INIT_HEIGHT 512
 #else
 #define GBUFF_INIT_WIDTH  640
 #define GBUFF_INIT_HEIGHT 400

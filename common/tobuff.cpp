@@ -10,6 +10,7 @@
 // GNU General Public License along with permitted additional restrictions
 // with this program. If not, see https://github.com/electronicarts/CnC_Remastered_Collection
 #include "graphicsviewport.h"
+#include "amiga_b2.h"
 #include <algorithm>
 #include <cstring>
 
@@ -49,6 +50,17 @@ int Buffer_To_Buffer(void* thisptr, int x, int y, int w, int h, void* buff, int 
     uint8_t* dst = xoffset + w * yoffset + static_cast<uint8_t*>(buff);
     int lines = yend - ystart + 1;
     int blit_width = xend - xstart + 1;
+
+#ifdef AMIGA_PROTO
+    if (Amiga_Halved(vp)) {
+        if (lines * w <= size) {
+            for (int i = 0; i < lines; ++i) {
+                std::memcpy(dst + i * w, Amiga_Row(vp, ystart + i) + xstart, blit_width);
+            }
+        }
+        return 0;
+    }
+#endif
 
     // Is our buffer large enough?
     if (lines * w <= size) {

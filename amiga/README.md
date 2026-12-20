@@ -42,9 +42,11 @@ cd tools && npx tsx src/uae-game.ts
 The script puts the game (stripped) in `build-m68k/uae/boot` and starts an A1200 with a
 Blizzard 1260 and 32 MB, with the PAL chipset. DH1: is the game data, DH2: Workbench.
 
-The game data is the DOS data in `data-dos/`, PAL 320×256. The game switches to DOS mode by
+The default is the DOS track: the DOS data in `data-dos/`, PAL 320×256. The game switches to DOS mode by
 itself (LOCAL.MIX is there, CCLOCAL.MIX is not). `--ntsc` runs the NTSC chipset and starts the
-game with `NTSC` (320×200). `--intro` writes `PlayIntro=yes`: the first start as in the package
+game with `NTSC` (320×200). `--hires` instead runs the Win95 data in `data/` with the PAL
+chipset (the paused 640×512 track). `--dosmode` writes `DOSMode=yes` in CONQUER.INI so that
+the Win95 data also runs in DOS mode. `--intro` writes `PlayIntro=yes`: the first start as in the package
 with the videos (the intro, then straight to the side selection). `--wb` starts the game from
 Workbench (through a project icon in `SYS:WBStartup`) instead of from the Shell, so that the tool
 types are tried.
@@ -176,7 +178,8 @@ The script makes `build-m68k/package/CONQUER` with the game, a `CONQUER.INI` (da
 `PROGDIR:`), the players' readme (`ReadMe.txt`, from `amiga/ReadMe.txt`) and the MIX files of the
 DOS data with sound and music, about 60 MB, the Nod disc's `GENERAL.MIX` in `disk2/` (Nod's
 missions from 2 on, see above), plus the videos in `disk1/` and `disk2/` (about 830 MB) if they
-are in `data-dos/` (`--no-movies` leaves them out). Other languages are not included (`--all`
+are in `data-dos/` (`--no-movies` leaves them out). `--hires` instead packages the Win95 data into
+`build-m68k/package-hires/CONQUER`, about 37 MB, without sound. Other languages are not included (`--all`
 takes everything). Copy the directory to the Amiga and start `CONQUER` from the Shell.
 The program is called `CONQUER` like the original's `CONQUER.EXE` (the build in `build-m68k` is
 still called `vanillatd`, Vanilla Conquer's name; the packaging renames it).
@@ -207,15 +210,15 @@ AmigaOS 3.x and about 32 MB of fast RAM.
 The main loop, the ticks, VBlank and what happens over time are described in
 [MAINLOOP.md](MAINLOOP.md), with a timeline.
 
-`common/amiga_screen.c` opens a Lores screen with 8 bitplanes, PAL 320×256 or NTSC 320×200, and
-a borderless window for mouse and keyboard. The pointer is moved to the middle of the screen when
+`common/amiga_screen.c` opens a PAL Hires screen 640×256 with 8 bitplanes (the hires track) or a
+Lores screen, PAL 320×256 or NTSC 320×200 (the DOS track), and a borderless window for mouse and keyboard. The pointer is moved to the middle of the screen when
 it opens (input.device): otherwise it stays in a corner and the game scrolls the map there. If
 PAL or NTSC cannot be opened (usually the monitor is missing in `DEVS:Monitors`), the default
 monitor is used, and `debug.log` gets a warning with OpenScreen's error code.
 Keys are translated with the US layout; `To_ASCII` works out the character straight from the
 SDL 1.2 symbol (`sdl_keymap.h` is for SDL2's scan codes and does not fit). `video_amiga.cpp`
-keeps the game's pages as chunky buffers in fast RAM. Every frame the visible page is converted
-to bitplanes with C2P directly in chip memory. Only the 32-pixel groups that have changed since
+keeps the game's pages as chunky buffers in fast RAM. Every frame the top half of the visible page (the B2
+rows) is converted to bitplanes with C2P directly in chip memory. Only the 32-pixel groups that have changed since
 the last frame are converted (a copy of the picture is kept in fast RAM), since the writes to
 chip memory are what costs. The mouse pointer is drawn by the program into the page before the
 conversion and removed afterwards.
@@ -338,7 +341,8 @@ The DOS discs' videos are in `disk1/MOVIES.MIX` (GDI, 64 videos, 425 MB) and `di
 `data-dos/disk1/` and `data-dos/disk2/` (taken out of the ISOs, see `amiga/ORIGINAL-FILES.md`).
 `init.cpp` registers both archives if they are there, so each video is found on the disc that has
 it, without swapping discs. A missing video is skipped: `Play_Movie` first asks
-`Amiga_Movie_Available`, so the screen is not even faded out.
+`Amiga_Movie_Available`, so the screen is not even faded out. Only the DOS track:
+the hires track would get 640×400 pictures that are not halved.
 
 The videos are 320×156 (one 320×200) at 15 frames/s with 22,050 Hz IMA ADPCM sound (one in
 stereo, mixed down), on average 147 KB/s and at most 183 KB/s from disk. Westwood's player

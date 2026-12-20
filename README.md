@@ -8,6 +8,11 @@ The target machine is an A1200 with a Blizzard 1260 (68060/50 MHz) and 32 MB of 
 uses the data of the DOS version and is shown in 320×256 (PAL) or 320×200 (NTSC) with 256 colors.
 The program on the Amiga is called `CONQUER`.
 
+> **The branch `hires`.** This branch keeps the hires track: the Win95 data in 640×512, halved
+> to 640×256 on a PAL Hires screen (the B2 mode), with the Mac preview and the tools for it
+> (`--hires`, `amiga/screentest`, `docs/drawing-layer.md`). The track was paused on 2026-12-10
+> and removed from `main` on 2026-12-20. See the section "The hires track" in `PLAN.md`.
+
 ## Status
 
 The campaign can be played on the A1200:
@@ -27,12 +32,13 @@ Not included:
 - multiplayer, except null modem Amiga against Amiga (see [amiga/NULLMODEM.md](amiga/NULLMODEM.md)),
 - the map editor.
 
-The hires track (the Win95 data in 640×512, halved to 640×256) is on the branch `hires`.
+The hires track (the Win95 data in 640×512, halved to 640×256) is paused but kept.
 
 ## Game data
 
 EA's game data is not included. The game needs the MIX files of C&C for DOS (v1.22). They go in
-`data-dos/`, which git ignores. [amiga/ORIGINAL-FILES.md](amiga/ORIGINAL-FILES.md) lists every file with its size and
+`data-dos/`, and the data of the paused hires track goes in `data/`. Git ignores both
+directories. [amiga/ORIGINAL-FILES.md](amiga/ORIGINAL-FILES.md) lists every file with its size and
 SHA-256, so you can check your copy.
 
 ## Quick start
@@ -70,14 +76,16 @@ cd tools && npx tsx src/amiga-package.ts
   how two games are tested against each other.
 - [PLAN.md](PLAN.md): decisions, measurements from the A1200 and remaining work.
 - [amiga/ORIGINAL-FILES.md](amiga/ORIGINAL-FILES.md): the original files that are used.
+- [docs/drawing-layer.md](docs/drawing-layer.md): the drawing layer for the hires track.
 
 ## Directories
 
 | Directory | Contents |
 |---|---|
 | `common/`, `tiberiandawn/`, `redalert/`, `cmake/` … | Vanilla Conquer with the Amiga changes (`common/amiga_*`, `video_amiga.cpp`) |
-| `amiga/` | CMake toolchain and the Amiga documentation |
-| `tools/` | Vanilla Conquer's tools (`mixtool`, `miniposix`) and the port's TypeScript tools in `tools/src`: FS-UAE launcher, packaging, icons, MIX/SHP readers, palette analysis |
+| `amiga/` | CMake toolchain, screen test and the Amiga documentation |
+| `tools/` | Vanilla Conquer's tools (`mixtool`, `miniposix`) and the port's TypeScript tools in `tools/src`: FS-UAE launcher, packaging, icons, MIX/SHP readers, palette analysis, blending and fonts |
+| `docs/` | Design notes |
 
 ## License
 

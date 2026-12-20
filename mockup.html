@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amiga-mockup</title>
+<style>
+  :root { --bg:#1b1b1b; --fg:#e8e8e8; --muted:#9a9a9a; --accent:#5aa0ff; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui, sans-serif; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  button { background:#2a2a2a; color:var(--fg); border:1px solid #444; border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
+  button.on { border-color:var(--accent); color:var(--accent); }
+  label { display:flex; align-items:center; gap:6px; color:var(--muted); }
+  .screen { width:min(100%, 800px); aspect-ratio:4/3; background:#000; border:1px solid #333; }
+  canvas { width:100%; height:100%; display:block; image-rendering:pixelated; }
+  p { color:var(--muted); max-width:800px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button data-mode="orig">C&amp;C95 original (640×400)</button>
+  <button data-mode="drop" class="on">Amiga: every other row dropped</button>
+  <button data-mode="merge">Amiga: row pairs merged (RGB)</button>
+  <button data-mode="pal">Amiga: row pairs through a palette LUT</button>
+  <label><input type="checkbox" id="scan"> Scanlines</label>
+</div>
+<div class="screen"><canvas id="c"></canvas></div>
+<p id="info"></p>
+<script>
+const SRC = "ref/cnc95.png";
+const img = new Image();
+img.src = SRC;
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+let mode = "drop";
+const info = {
+  orig: "The original in 640×400 shown on a 4:3 screen, as the game was meant.",
+  drop: "640×256 PAL Hires shown on 4:3. Every even row is kept (rows 0, 2, 4 …). The picture takes 200 of 256 rows; the bottom 56 rows are the extra area that a logical 640×512 gives (more battlefield, two extra icon rows).",
+  merge: "As above, but every row pair is blended 50/50 in RGB (ideal picture, cannot be shown exactly with 256 colors).",
+  pal: ""
+};
+let palCache = null;
+function buildPal() {
+  const o = document.createElement("canvas");
+  o.width = 640; o.height = 400;
+  const octx = o.getContext("2d");
+  octx.drawImage(img, 0, 0);
+  const src = octx.getImageData(0, 0, 640, 400).data;
+  const idx = new Map();
+  const pal = [];
+  const px = new Int32Array(640 * 400);
+  for (let i = 0; i < 640 * 400; i++) {
+    const key = (src[i*4] << 16) | (src[i*4+1] << 8) | src[i*4+2];
+    let k = idx.get(key);
+    if (k === undefined) { k = pal.length; idx.set(key, k); pal.push([src[i*4], src[i*4+1], src[i*4+2]]); }
+    px[i] = k;
+  }
+  const lut = new Map();
+  let lutEntries = 0;
+  const out = new ImageData(640, 200);
+  for (let y = 0; y < 200; y++) {
+    for (let x = 0; x < 640; x++) {
+      const a = px[(y*2) * 640 + x], b = px[(y*2+1) * 640 + x];
+      let r;
+      if (a === b) r = a;
+      else {
+        const key = a < b ? a * 65536 + b : b * 65536 + a;
+        r = lut.get(key);
+        if (r === undefined) {
+          const pa = pal[a], pb = pal[b];
+          const tr = (pa[0] + pb[0]) / 2, tg = (pa[1] + pb[1]) / 2, tb = (pa[2] + pb[2]) / 2;
+          let best = 0, bd = Infinity;
+          for (let k = 0; k < pal.length; k++) {
+            const p = pal[k];
+            const dr = p[0] - tr, dg = p[1] - tg, db = p[2] - tb;
+            const d = 2*dr*dr + 4*dg*dg + 3*db*db;
+            if (d < bd) { bd = d; best = k; }
+          }
+          r = best; lut.set(key, r); lutEntries++;
+        }
+      }
+      const c = pal[r], o4 = (y * 640 + x) * 4;
+      out.data[o4] = c[0]; out.data[o4+1] = c[1]; out.data[o4+2] = c[2]; out.data[o4+3] = 255;
+    }
+  }
+  palCache = { out, colors: pal.length, lutEntries };
+}
+function draw() {
+  ctx.imageSmoothingEnabled = false;
+  if (mode === "pal") {
+    if (!palCache) buildPal();
+    c.width = 640; c.height = 256;
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 640, 256);
+    ctx.putImageData(palCache.out, 0, 0);
+    ctx.fillStyle = "#222"; ctx.fillRect(0, 200, 640, 56);
+    ctx.fillStyle = "#777"; ctx.font = "10px monospace";
+    ctx.fillText("56 rows: extra area with a logical 640x512", 8, 230);
+    info.pal = `Row pairs are blended and mapped to the nearest color in the game's palette, as a 64 KB table in the C2P would do. The screenshot has ${palCache.colors} unique colors; ${palCache.lutEntries} different color pairs occurred.`;
+  } else if (mode === "orig") {
+    c.width = 640; c.height = 400;
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 640, 400);
+    ctx.drawImage(img, 0, 0);
+  } else {
+    c.width = 640; c.height = 256;
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 640, 256);
+    for (let y = 0; y < 200; y++) {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(img, 0, y * 2, 640, 1, 0, y, 640, 1);
+      if (mode === "merge") {
+        ctx.globalAlpha = 0.5;
+        ctx.drawImage(img, 0, y * 2 + 1, 640, 1, 0, y, 640, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#222";
+    ctx.fillRect(0, 200, 640, 56);
+    ctx.fillStyle = "#777";
+    ctx.font = "10px monospace";
+    ctx.fillText("56 rows: extra area with a logical 640x512", 8, 230);
+  }
+  document.getElementById("info").textContent = info[mode];
+  applyScan();
+}
+function applyScan() {
+  const on = document.getElementById("scan").checked;
+  const lines = c.height;
+  c.style.maskImage = on
+    ? `repeating-linear-gradient(#000 0 calc(100% / ${lines} * 0.7), rgba(0,0,0,.55) calc(100% / ${lines} * 0.7) calc(100% / ${lines}))`
+    : "none";
+  c.style.webkitMaskImage = c.style.maskImage;
+}
+document.querySelectorAll("button").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  draw();
+});
+document.getElementById("scan").onchange = draw;
+img.onload = draw;
+img.onerror = () => { document.getElementById("info").textContent = "Could not load the screenshot."; };
+</script>
+</body>
+</html>

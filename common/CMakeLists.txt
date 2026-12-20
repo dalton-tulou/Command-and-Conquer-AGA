@@ -31,6 +31,8 @@ set(COMMON_SRC
     dipthong.cpp
     drawbuff.cpp
     drawline.cpp
+    amiga_b2.cpp
+    amiga_blend.cpp
     amiga_trace.c
     amiga_env.c
     amiga_stats.cpp

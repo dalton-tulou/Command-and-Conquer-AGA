@@ -39,6 +39,9 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "interpal.h"
+#ifdef AMIGA_PROTO
+#include "amiga_b2.h"
+#endif
 #include "ccfile.h"
 #include "gbuffer.h"
 #include "winasm.h"
@@ -363,6 +366,33 @@ void Interpolate_2X_Scale(GraphicBufferClass* source,
     last_dest_ptr = dest_ptr;
 
     int h = source->Get_Height();
+
+#ifdef AMIGA_PROTO
+    /*
+    ** Amiga B2: the page holds one blended row per row pair, so 400 rows would come out
+    ** twice as tall. Each source row becomes one halved row instead: interpolated across
+    ** (every other row is dropped), and blended with the row below it as the game's
+    ** in-between row would have been (modes 0 and 1 repeat the row, so nothing to blend).
+    */
+    if (Amiga_Halved(*dest) && mode != -1 && h > 0) {
+        int out_w = src_width * 2;
+        uint8_t* across = Amiga_Temp(0, out_w * h);
+        Asm_Interpolate(src_ptr, across, h, src_width, out_w);
+        for (int y = 0; y < h; y++) {
+            const uint8_t* row = across + y * out_w;
+            const uint8_t* next = y + 1 < h ? row + out_w : row;
+            uint8_t* out = Amiga_Row(*dest, y * 2);
+            if (mode == 2) {
+                for (int x = 0; x < out_w; x++) {
+                    out[x] = Amiga_Blend_Pair(row[x], Amiga_Blend_Pair(row[x], next[x]));
+                }
+            } else {
+                memcpy(out, row, out_w);
+            }
+        }
+        mode = -2; /* done */
+    }
+#endif
 
     /*
     ** Call the appropriate assembly language copy routine

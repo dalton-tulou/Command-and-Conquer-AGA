@@ -40,12 +40,14 @@
 #include "gbuffer.h"
 #include "palette.h"
 #include "video.h"
+#include "amiga_b2.h"
 #include "wwkeyboard.h"
 #include "wwmouse.h"
 #include "settings.h"
 #include "debugstring.h"
 
 #include <SDL.h>
+#include <cstring>
 
 extern WWKeyboardClass* Keyboard;
 static SDL_Window* window;
@@ -53,6 +55,43 @@ static SDL_Renderer* renderer;
 static SDL_Palette* palette;
 static Uint32 pixel_format;
 static SDL_Rect render_dst;
+
+#ifdef AMIGA_PROTO
+/*
+** Amiga AGA preview: the game renders 640x512 and every row pair is blended
+** into one row through the blend table (amiga_blend.cpp), the way the Amiga C2P
+** will do it. In B2 mode the game already draws at 640x256.
+*/
+static Uint32 amiga_mapped[256];
+static unsigned amiga_mapped_gen = 0;
+
+#define AMIGA_MAX_W 640
+#define AMIGA_MAX_H 256
+static Uint8 amiga_cur[AMIGA_MAX_W * AMIGA_MAX_H];
+static Uint8 amiga_prev[AMIGA_MAX_W * AMIGA_MAX_H];
+
+static struct
+{
+    bool pending;
+    int dx, dy, tx, ty, tw, th;
+} amiga_scroll;
+
+void Amiga_Note_Scroll(int dx, int dy, int tx, int ty, int tw, int th)
+{
+    if (amiga_scroll.pending) {
+        dx += amiga_scroll.dx;
+        dy += amiga_scroll.dy;
+    }
+    amiga_scroll.pending = true;
+    amiga_scroll.dx = dx;
+    amiga_scroll.dy = dy;
+    amiga_scroll.tx = tx;
+    amiga_scroll.ty = ty;
+    amiga_scroll.tw = tw;
+    amiga_scroll.th = th;
+}
+
+#endif
 
 static struct
 {
@@ -662,6 +701,10 @@ void Set_DD_Palette(void* rpalette)
     */
     colors[0].a = 0;
 
+#ifdef AMIGA_PROTO
+    Amiga_Set_Blend_Palette((const unsigned char*)colors, sizeof(SDL_Color));
+#endif
+
     SDL_SetPaletteColors(palette, colors, 0, 256);
 
     /*
@@ -727,8 +770,14 @@ public:
         SDL_SetSurfacePalette(surface, palette);
 
         if (flags & GBC_VISIBLE) {
+#ifdef AMIGA_PROTO
+            int out_h = h / 2;
+            windowSurface = SDL_CreateRGBSurfaceWithFormat(0, w, out_h, 32, SDL_PIXELFORMAT_ARGB8888);
+            texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, out_h);
+#else
             windowSurface = SDL_CreateRGBSurfaceWithFormat(0, w, h, SDL_BITSPERPIXEL(pixel_format), pixel_format);
             texture = SDL_CreateTexture(renderer, windowSurface->format->format, SDL_TEXTUREACCESS_STREAMING, w, h);
+#endif
             frontSurface = this;
         }
     }
@@ -799,7 +848,50 @@ public:
         void* pixels;
         int pitch;
 
+#ifdef AMIGA_PROTO
+        Amiga_Halve();
+
+        /*
+        ** Debug: AMIGA_SHOT=<prefix> saves the 640x256 output every AMIGA_SHOT_EVERY frames (default 300).
+        */
+        static const char* shot = getenv("AMIGA_SHOT");
+        static int shot_every = getenv("AMIGA_SHOT_EVERY") ? atoi(getenv("AMIGA_SHOT_EVERY")) : 300;
+        static int frame = 0;
+        if (shot && shot_every > 0 && ++frame % shot_every == 0) {
+            char name[512];
+            snprintf(name, sizeof(name), "%s_%04d.bmp", shot, frame / shot_every);
+            SDL_SaveBMP(windowSurface, name);
+        }
+
+        /*
+        ** Debug: AMIGA_DUMP=<file> writes the raw 8-bit game image (width, height as
+        ** 16-bit LE, then width*height indices) followed by the 768-byte RGB palette,
+        ** once at render frame AMIGA_DUMP_FRAME (default 1500).
+        */
+        static const char* dump = getenv("AMIGA_DUMP");
+        static int dump_frame = getenv("AMIGA_DUMP_FRAME") ? atoi(getenv("AMIGA_DUMP_FRAME")) : 1500;
+        static int dframe = 0;
+        if (dump && ++dframe == dump_frame) {
+            FILE* f = fopen(dump, "wb");
+            if (f) {
+                unsigned char hdr[4] = {(unsigned char)(surface->w & 0xFF),
+                                        (unsigned char)(surface->w >> 8),
+                                        (unsigned char)(surface->h & 0xFF),
+                                        (unsigned char)(surface->h >> 8)};
+                fwrite(hdr, 1, 4, f);
+                for (int y = 0; y < surface->h; y++) {
+                    fwrite((Uint8*)surface->pixels + y * surface->pitch, 1, surface->w, f);
+                }
+                for (int i = 0; i < 256; i++) {
+                    unsigned char rgb[3] = {Amiga_Blend_RGB(i)[0], Amiga_Blend_RGB(i)[1], Amiga_Blend_RGB(i)[2]};
+                    fwrite(rgb, 1, 3, f);
+                }
+                fclose(f);
+            }
+        }
+#else
         SDL_BlitSurface(surface, NULL, windowSurface, NULL);
+#endif
 
         if (Settings.Video.HardwareCursor) {
             /*
@@ -834,7 +926,16 @@ public:
             dst.w = hwcursor.Surface->w;
             dst.h = hwcursor.Surface->h;
 
+#ifdef AMIGA_PROTO
+            /*
+            ** On the Amiga the pointer is a hardware sprite with a halved shape.
+            */
+            dst.y /= 2;
+            dst.h /= 2;
+            SDL_BlitScaled(hwcursor.Surface, nullptr, windowSurface, &dst);
+#else
             SDL_BlitSurface(hwcursor.Surface, nullptr, windowSurface, &dst);
+#endif
         }
 
         SDL_UpdateTexture(texture, NULL, windowSurface->pixels, windowSurface->pitch);
@@ -844,6 +945,147 @@ public:
     }
 
 private:
+#ifdef AMIGA_PROTO
+    void Amiga_Halve()
+    {
+        if (amiga_mapped_gen != Amiga_Blend_Palette_Gen()) {
+            for (int i = 0; i < 256; i++) {
+                amiga_mapped[i] = 0xFF000000u | (Amiga_Blend_RGB(i)[0] << 16) | (Amiga_Blend_RGB(i)[1] << 8) | Amiga_Blend_RGB(i)[2];
+            }
+            amiga_mapped_gen = Amiga_Blend_Palette_Gen();
+        }
+
+        const Uint8* src = (const Uint8*)surface->pixels;
+        int w = windowSurface->w;
+        int out_h = windowSurface->h;
+        if (w > AMIGA_MAX_W || out_h > AMIGA_MAX_H) {
+            return;
+        }
+        bool b2 = Amiga_B2();
+        for (int y = 0; y < out_h; y++) {
+            Uint8* idx = amiga_cur + y * w;
+            Uint32* out = (Uint32*)((Uint8*)windowSurface->pixels + y * windowSurface->pitch);
+            if (b2) {
+                /* B2: the page already holds the halved image in its first rows. */
+                memcpy(idx, src + y * surface->pitch, w);
+                for (int x = 0; x < w; x++) {
+                    out[x] = amiga_mapped[idx[x]];
+                }
+                continue;
+            }
+            const Uint8* row0 = src + (y * 2) * surface->pitch;
+            const Uint8* row1 = row0 + surface->pitch;
+            for (int x = 0; x < w; x++) {
+                idx[x] = Amiga_Blend_Pair(row0[x], row1[x]);
+                out[x] = amiga_mapped[idx[x]];
+            }
+        }
+
+        Amiga_Stats(w, out_h);
+        memcpy(amiga_prev, amiga_cur, w * out_h);
+    }
+
+    /*
+    ** Change statistics (AMIGA_STATS=1). Counts 16-pixel words of the 640x256 output
+    ** that differ from the previous frame, i.e. what C2P would have to rewrite:
+    **  - naive:   compared at the same screen position (no reuse on scroll)
+    **  - shifted: inside the tactical view, compared against the previous frame moved
+    **             by the scroll offset (what is left if the planar image is moved by
+    **             blitter/copper instead). Odd Y scrolls cannot be shifted.
+    */
+    void Amiga_Stats(int w, int h)
+    {
+        static bool enabled = getenv("AMIGA_STATS") != nullptr;
+        static bool have_prev = false;
+        if (!enabled) {
+            return;
+        }
+        if (!have_prev) {
+            have_prev = true;
+            amiga_scroll.pending = false;
+            return;
+        }
+
+        const int words_per_row = w / 16;
+        const int total = words_per_row * h;
+        int naive = 0;
+        int shifted = 0;
+        bool scrolled = amiga_scroll.pending && (amiga_scroll.dx || amiga_scroll.dy);
+        bool odd = scrolled && (amiga_scroll.dy & 1);
+        int sdx = amiga_scroll.dx;
+        int sdy = amiga_scroll.dy / 2;
+        int tx0 = amiga_scroll.tx, tx1 = amiga_scroll.tx + amiga_scroll.tw;
+        int ty0 = amiga_scroll.ty / 2, ty1 = (amiga_scroll.ty + amiga_scroll.th) / 2;
+
+        for (int y = 0; y < h; y++) {
+            const Uint8* c = amiga_cur + y * w;
+            const Uint8* p = amiga_prev + y * w;
+            for (int wx = 0; wx < words_per_row; wx++) {
+                int x0 = wx * 16;
+                bool diff = memcmp(c + x0, p + x0, 16) != 0;
+                naive += diff;
+
+                bool in_tac = scrolled && y >= ty0 && y < ty1 && x0 >= tx0 && x0 + 16 <= tx1;
+                if (!in_tac) {
+                    shifted += diff;
+                } else if (odd) {
+                    shifted++;
+                } else {
+                    int py = y + sdy;
+                    bool sdiff = false;
+                    if (py < ty0 || py >= ty1) {
+                        sdiff = true;
+                    } else {
+                        const Uint8* pr = amiga_prev + py * w;
+                        for (int i = 0; i < 16 && !sdiff; i++) {
+                            int px = x0 + i + sdx;
+                            sdiff = px < tx0 || px >= tx1 || pr[px] != c[x0 + i];
+                        }
+                    }
+                    shifted += sdiff;
+                }
+            }
+        }
+        amiga_scroll.pending = false;
+
+        static long frames = 0, scroll_frames = 0, odd_frames = 0, idle_frames = 0;
+        static double sum_naive = 0, sum_shift = 0, sum_naive_scroll = 0, sum_shift_scroll = 0;
+        static double max_naive = 0, max_shift = 0;
+        double pn = 100.0 * naive / total;
+        double ps = 100.0 * shifted / total;
+        frames++;
+        sum_naive += pn;
+        sum_shift += ps;
+        idle_frames += (naive == 0);
+        if (scrolled) {
+            scroll_frames++;
+            odd_frames += odd;
+            sum_naive_scroll += pn;
+            sum_shift_scroll += ps;
+        }
+        max_naive = pn > max_naive ? pn : max_naive;
+        max_shift = ps > max_shift ? ps : max_shift;
+
+        static int report_every = getenv("AMIGA_STATS_EVERY") ? atoi(getenv("AMIGA_STATS_EVERY")) : 300;
+        if (report_every > 0 && frames % report_every == 0) {
+            fprintf(stderr,
+                    "AMIGA_STATS frames=%ld idle=%.0f%% | all: naive avg %.1f%% max %.1f%%, shifted avg %.1f%% max %.1f%%"
+                    " | scroll frames=%ld (odd %ld): naive avg %.1f%%, shifted avg %.1f%% | tac y=%d\n",
+                    frames,
+                    100.0 * idle_frames / frames,
+                    sum_naive / frames,
+                    max_naive,
+                    sum_shift / frames,
+                    max_shift,
+                    scroll_frames,
+                    odd_frames,
+                    scroll_frames ? sum_naive_scroll / scroll_frames : 0.0,
+                    scroll_frames ? sum_shift_scroll / scroll_frames : 0.0,
+                    amiga_scroll.ty);
+        }
+    }
+#endif
+
     SDL_Surface* surface;
     SDL_Surface* windowSurface;
     SDL_Texture* texture;
@@ -879,10 +1121,3 @@ VideoSurface* Video::CreateSurface(int w, int h, GBC_Enum flags)
 {
     return new VideoSurfaceSDL2(w, h, flags);
 }
-
-#ifdef AMIGA_PROTO
-/* Only the Amiga screen moves the picture with the blitter on a scroll. */
-void Amiga_Note_Scroll(int, int, int, int, int, int)
-{
-}
-#endif

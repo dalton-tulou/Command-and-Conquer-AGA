@@ -5,7 +5,8 @@
 **   npx tsx src/manifest.ts
 **
 ** Sources are the local data directories below (gitignored). A file is marked as packaged
-** when a file with the same hash is in the Amiga package (build-m68k/package/CONQUER).
+** when a file with the same hash is in an Amiga package (build-m68k/package/CONQUER for DOS,
+** build-m68k/package-hires/CONQUER for Win95).
 */
 import { createHash } from "crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "fs";
@@ -25,7 +26,7 @@ const sources: Source[] = [
     { dir: "data-dos/disk2", release: "C&C DOS ENG v1.22, disk 2 (Nod) ISO" },
 ];
 
-const packageDirs = ["build-m68k/package/CONQUER"].map((d) => join(root, d));
+const packageDirs = ["build-m68k/package/CONQUER", "build-m68k/package-hires/CONQUER"].map((d) => join(root, d));
 
 function sha256(path: string): string {
     return createHash("sha256").update(readFileSync(path)).digest("hex");

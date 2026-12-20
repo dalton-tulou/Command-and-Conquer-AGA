@@ -403,6 +403,13 @@ void DisplayClass::Init_Theater(TheaterType theater)
     sprintf(fullname, "%s.PAL", Theaters[theater].Root);
     void const* ptr = MFCD::Retrieve(fullname);
     Mem_Copy((void*)ptr, GamePalette, 768);
+#ifdef AMIGA_PROTO
+    /* Only the halved 640x512 screen (B2) blends row pairs; 2-3 s on a 68060. */
+    if (SeenBuff.Get_Width() == 640) {
+        Amiga_Build_Blend_Table(ptr);
+        AMIGA_LOAD_MARK("blend table built");
+    }
+#endif
 
     Mem_Copy(GamePalette, OriginalPalette, 768);
 
@@ -4132,6 +4139,20 @@ void DisplayClass::Set_Tactical_Position(COORDINATE coord)
         &xx, &yy, TacLeptonWidth, TacLeptonHeight, Cell_To_Lepton(MapCellWidth), Cell_To_Lepton(MapCellHeight));
 #endif
     coord = XY_Coord(xx + Cell_To_Lepton(MapCellX), yy + Cell_To_Lepton(MapCellY));
+
+#ifdef AMIGA_PROTO
+    /*
+    ** Keep the map's pixel Y even so scrolling never changes which logical rows
+    ** are paired on the 640x256 display. Rounding down stays inside the confined area.
+    */
+    {
+        static bool no_even = getenv("AMIGA_NO_EVEN") != nullptr; // For comparison runs.
+        int py = Lepton_To_Pixel(Coord_Y(coord));
+        if ((py & 1) && !no_even) {
+            coord = XY_Coord(Coord_X(coord), Pixel_To_Lepton(py - 1));
+        }
+    }
+#endif
 
     if (ScenarioInit) {
         TacticalCoord = coord;

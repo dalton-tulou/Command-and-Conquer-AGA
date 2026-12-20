@@ -16,9 +16,10 @@
 /*
 ** Native Amiga video backend (replaces video_sdl1.cpp on AmigaOS).
 **
-** Surfaces are chunky buffers in fast RAM. The game is the DOS one at 320x200
-** (NTSC) or 320x256 (PAL); each frame the visible page is converted to the AGA
-** Lores screen. The mouse cursor is drawn into the page before the conversion and removed after it.
+** Surfaces are chunky buffers in fast RAM. The game is 640x512 and draws B2
+** (pre-blended rows) into the top 256 rows of its pages; each frame the top
+** half of the visible page is converted to the 640x256 AGA screen. The mouse
+** cursor is drawn into the page before the conversion and removed after it.
 */
 
 #include "gbuffer.h"
@@ -28,6 +29,7 @@
 #include "wwmouse.h"
 #include "settings.h"
 #include "debugstring.h"
+#include "amiga_b2.h"
 #include "amiga_screen.h"
 #include "amiga_stats.h"
 
@@ -80,14 +82,18 @@ static void Log_C2P_Bench(const char* text)
 
 bool Set_Video_Mode(int w, int h, int bits_per_pixel)
 {
-    /* 320x200 (NTSC) or 320x256 (PAL): the DOS game, Lores 1:1. */
+    /*
+    ** 640x512: Hires, row pairs halved to 640x256 (B2). 320x200 (NTSC) or 320x256 (PAL):
+    ** the DOS game, Lores 1:1.
+    */
+    bool hires = w == 640 && h == 512;
     bool lores = w == 320 && (h == 200 || h == 256);
-    if (!lores || bits_per_pixel != 8) {
+    if ((!hires && !lores) || bits_per_pixel != 8) {
         DBG_ERROR("Amiga video: unsupported mode %dx%d@%d", w, h, bits_per_pixel);
         return false;
     }
     if (!screen_open) {
-        if (!Amiga_Screen_Open(w, h)) {
+        if (!Amiga_Screen_Open(w, hires ? h / 2 : h)) {
             DBG_ERROR("Amiga video: %s", Amiga_Screen_Error());
             return false;
         }
@@ -102,7 +108,7 @@ bool Set_Video_Mode(int w, int h, int bits_per_pixel)
     }
     DBG_INFO("Opened AGA screen %dx%d, mode $%08lx, 8 bitplanes, %d bytes/row, FMODE $%04x (-1: not in copper list)",
              w,
-             h,
+             hires ? h / 2 : h,
              Amiga_Screen_Display_ID(),
              Amiga_Screen_Bytes_Per_Row(),
              Amiga_Screen_FMode());
@@ -130,7 +136,7 @@ void Toggle_Video_Fullscreen()
 void Get_Video_Scale(float& x, float& y)
 {
     x = 1.0f;
-    y = 1.0f;
+    y = 1.0f / Amiga_Screen_Y_Scale();
 }
 
 void Set_Video_Cursor_Clip(bool)
@@ -145,6 +151,7 @@ void Move_Video_Mouse(float, float)
 void Get_Video_Mouse(int& x, int& y)
 {
     Amiga_Screen_Mouse(&x, &y);
+    y *= Amiga_Screen_Y_Scale();
 }
 
 static unsigned cursor_version; /* changes with every new cursor shape */
@@ -230,6 +237,7 @@ void Set_DD_Palette(void* rpalette)
         physpal[i] = (unsigned char)((rcolors[i] << 2) | ((rcolors[i] >> 4) & 3));
     }
     Amiga_Screen_Palette(physpal);
+    Amiga_Set_Blend_Palette(physpal, 3);
 }
 
 /*
@@ -511,7 +519,7 @@ public:
             dirty = false;
         }
 
-        /* Software cursor: draw it into the page, show the frame, restore. */
+        /* Software cursor: draw it into the B2 rows, show the frame, restore. */
         unsigned char under[64 * 64];
         int cx = 0, cy = 0, cw = 0, ch = 0;
         bool drawn = false;
@@ -562,11 +570,11 @@ public:
             int mx, my;
             Get_Video_Mouse(mx, my);
             cx = mx - cursor.HotX;
-            cy = my - cursor.HotY;
+            cy = (my - cursor.HotY) / Amiga_Screen_Y_Scale();
             cw = cursor.W;
             ch = cursor.H;
             int ox = cx, oy = cy;
-            if (Clip_Rect(cx, cy, cw, ch, width, height)) {
+            if (Clip_Rect(cx, cy, cw, ch, width, height / Amiga_Screen_Y_Scale())) {
                 const unsigned char* raw = (const unsigned char*)cursor.Raw;
                 for (int y = 0; y < ch; y++) {
                     unsigned char* row = pixels + (cy + y) * pitch + cx;
@@ -585,7 +593,7 @@ public:
         /*
         ** Debug: AMIGA_DUMP=<file> writes the shown chunky image once, at frame AMIGA_DUMP_FRAME
         ** (default 300): width and height as 16-bit LE, the rows, then the 768-byte RGB palette
-        ** (tools read this format).
+        ** (same format as the Mac preview's AMIGA_DUMP).
         */
         static const char* dump = getenv("AMIGA_DUMP");
         static int dump_frame = getenv("AMIGA_DUMP_FRAME") ? atoi(getenv("AMIGA_DUMP_FRAME")) : 300;
@@ -604,7 +612,7 @@ public:
             }
             FILE* fp = fopen(dump_name, "wb");
             if (fp) {
-                int rows = height;
+                int rows = height / Amiga_Screen_Y_Scale();
                 unsigned char hdr[4] = {(unsigned char)(width & 0xFF),
                                         (unsigned char)(width >> 8),
                                         (unsigned char)(rows & 0xFF),
@@ -631,7 +639,7 @@ public:
             /* Same image read back from the bitplanes, to check the C2P. */
             static char name[256];
             snprintf(name, sizeof(name), "%s.planes", dump_name);
-            int rows = height;
+            int rows = height / Amiga_Screen_Y_Scale();
             unsigned char* buf = (unsigned char*)malloc(width * rows);
             FILE* fp = buf ? fopen(name, "wb") : NULL;
             if (fp) {

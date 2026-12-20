@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "blendtest": "tsx src/blendtest.ts",
     "typecheck": "tsc --noEmit",
     "palette-banks": "tsx src/palette-banks.ts"
   },

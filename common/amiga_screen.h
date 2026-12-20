@@ -1,7 +1,7 @@
 /*
 ** Native AGA display and input for the Amiga build (no SDL).
 **
-** Opens a Lores screen (320x256 PAL or 320x200 NTSC) with 8 bitplanes and a backdrop window
+** Opens a PAL Hires 640x256 screen with 8 bitplanes and a backdrop window
 ** that receives the mouse and keyboard. The game draws chunky 8-bit pixels;
 ** Amiga_Screen_Show converts them to bitplanes (C2P). Plain C so that the
 ** Amiga NDK headers stay out of the game's C++ code.
@@ -25,15 +25,19 @@ struct AmigaEvent
     int type;
     int code;
     int up; /* 1 for key or button release */
-    int x;  /* mouse position on the screen */
+    int x;  /* mouse position on the screen (640x256) */
     int y;
 };
 
 /* Returns 0 on failure and leaves a reason in Amiga_Screen_Error(). */
 /*
-** Opens the screen: 320x256 PAL Lores or 320x200 Lores (NTSC if available).
+** Opens the screen: 640x256 PAL Hires (the 640x512 game, row pairs halved) or 320x200
+** Lores (the DOS game, NTSC if available).
 */
 int Amiga_Screen_Open(int width, int height);
+
+/* Game rows per screen row: 2 for the halved Hires screen, 1 for Lores. */
+int Amiga_Screen_Y_Scale(void);
 
 /* The display mode ID the screen was opened with. */
 unsigned long Amiga_Screen_Display_ID(void);
@@ -142,7 +146,7 @@ int Amiga_Screen_Put_Planar(const void* planar, const unsigned char* chunky, int
 /* The software pointer's rectangle as last drawn (w 0: none); Put_Planar leaves it alone. */
 void Amiga_Screen_Set_Cursor(int x, int y, int w, int h);
 
-/* Mouse position on the screen. */
+/* Mouse position on the screen (640x256). */
 void Amiga_Screen_Mouse(int* x, int* y);
 
 /* Returns 1 and fills ev while there are input events. */

@@ -217,7 +217,7 @@ public:
             OBJECT_WIDTH = 32,         // Pixel width of each buildable object.
             STRIP_WIDTH = 35,          // Width of strip (not counting border lines).
 #ifdef AMIGA_PROTO
-            MAX_VISIBLE = 6, // PAL 320x256 leaves room for two more rows.
+            MAX_VISIBLE = 6, // 640x512 leaves room for two more rows.
 #else
             MAX_VISIBLE = 4, // Number of object slots visible at any one time.
 #endif

@@ -4,15 +4,18 @@
  * Drives:
  *   DH0: boot directory (build-m68k/uae/boot): stripped CONQUER, CONQUER.INI and a
  *        Startup-Sequence that sets up a minimal system and starts the game.
- *   DH1: the game data (MIX files), read only: data-dos/ (the DOS game, 320x200).
+ *   DH1: the game data (MIX files), read only: data-dos/ (the DOS game, 320x200), or
+ *        data/ (Win95, 640x512) with --hires.
  *   DH2: an existing Workbench 3.1 installation (for C:, LIBS: and 68060.library),
  *        read only.
  *
- * Usage: tsx src/uae-game.ts [--env NAME=VALUE ...] [--seconds N] [--pal | --ntsc] [--intro] [--wb]
+ * Usage: tsx src/uae-game.ts [--env NAME=VALUE ...] [--seconds N] [--hires] [--pal | --ntsc] [--dosmode] [--intro] [--wb]
  *   --env      set an AMIGA_* debug switch in ENV: before the game starts
  *   --seconds  stop FS-UAE after N seconds (default: leave it running)
+ *   --hires    the Win95 data and a PAL chipset (the paused 640x512 track)
  *   --pal      PAL chipset and the game's PAL 320x256 display (the default)
  *   --ntsc     NTSC chipset and the game's NTSC 320x200 display (CONQUER NTSC)
+ *   --dosmode  DOSMode=yes in CONQUER.INI: 320x200 even with the Win95 data
  *   --intro    PlayIntro=yes in CONQUER.INI: the first start as in the package with the videos
  *              (the intro video, then straight to the side selection)
  *   --wb       start the game from Workbench (SYS:WBStartup) instead of the Shell, through
@@ -38,6 +41,8 @@ const envs: string[] = [];
 let seconds = 0;
 let ntsc: boolean | undefined;
 let wb = false;
+let hires = false;
+let dosmode = false;
 let intro = false;
 let instance = "";
 let serialPort = 0;
@@ -47,6 +52,8 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i] === "--seconds") seconds = Number(args[++i]);
   else if (args[i] === "--ntsc") ntsc = true;
   else if (args[i] === "--pal") ntsc = false;
+  else if (args[i] === "--hires") hires = true;
+  else if (args[i] === "--dosmode") dosmode = true;
   else if (args[i] === "--wb") wb = true;
   else if (args[i] === "--intro") intro = true;
   else if (args[i] === "--instance") instance = args[++i];
@@ -63,7 +70,7 @@ const kickstart =
   process.env.UAE_KICKSTART ?? path.join(os.homedir(), "Documents/FS-UAE/Kickstarts/kick31-a1200.rom");
 const workbench = process.env.UAE_WORKBENCH ?? path.join(os.homedir(), "Documents/FS-UAE/Hard Drives/DH0");
 ntsc ??= false;
-const data = path.resolve(process.env.GAME_DATA ?? path.join(repo, "data-dos"));
+const data = path.resolve(process.env.GAME_DATA ?? path.join(repo, hires ? "data" : "data-dos"));
 const build = path.resolve(process.env.GAME_BUILD ?? path.join(repo, "build-m68k"));
 const exe = path.join(build, "vanillatd");
 const gccPrefix = process.env.AMIGA_GCC_PREFIX ?? path.join(os.homedir(), "opt/amiga-gcc/16.2-rc27");
@@ -89,7 +96,7 @@ fs.mkdirSync(path.join(boot, "S"), { recursive: true });
 execFileSync(strip, ["-o", path.join(boot, "CONQUER"), exe]);
 fs.writeFileSync(
   path.join(boot, "CONQUER.INI"),
-  ["[Paths]", "DataPath=DH1:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "", "[Intro]", `PlayIntro=${intro ? "yes" : "no"}`, ""].join("\n"),
+  ["[Paths]", "DataPath=DH1:", "", "[Video]", "Windowed=no", "HardwareCursor=no", ...(dosmode ? ["DOSMode=yes"] : []), "", "[Intro]", `PlayIntro=${intro ? "yes" : "no"}`, ""].join("\n"),
 );
 fs.writeFileSync(
   path.join(boot, "S/Startup-Sequence"),
@@ -109,7 +116,7 @@ fs.writeFileSync(
       ? ["Assign FONTS: DH2:Fonts", "Echo \"Starting Workbench (CONQUER in WBStartup)\"", "LoadWB", "EndCLI >NIL:"]
       : [
           "Echo \"Starting CONQUER\"",
-          `CONQUER${ntsc ? " NTSC" : ""}${gameArgs.map((a) => " " + a).join("")} >CONQUER.log`,
+          `CONQUER${ntsc && !hires ? " NTSC" : ""}${gameArgs.map((a) => " " + a).join("")} >CONQUER.log`,
           "Echo \"CONQUER exited\"",
         ]),
     "",

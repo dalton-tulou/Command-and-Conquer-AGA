@@ -74,6 +74,19 @@ void SettingsClass::Load(INIClass& ini)
     */
     Video.InterpolationMode = Bound(ini.Get_Int("Video", "InterpolationMode", Video.InterpolationMode), 0, 2);
 
+#ifdef AMIGA_PROTO
+    /*
+    ** Amiga preview: the 640x512 game image is halved to 640x256 and shown
+    ** on a 4:3 screen like a PAL Hires display. Needs boxing and a software cursor.
+    */
+    Video.WindowWidth = ini.Get_Int("Video", "WindowWidth", 960);
+    Video.WindowHeight = ini.Get_Int("Video", "WindowHeight", 720);
+    Video.Windowed = ini.Get_Bool("Video", "Windowed", true);
+    Video.Boxing = true;
+    Video.BoxingAspectRatio = "4:3";
+    /* DOSMode (320x200) stays as set: the Amiga can show it on a Lores screen. */
+#endif
+
     /*
     ** Boxing and raw input require software cursor.
     */

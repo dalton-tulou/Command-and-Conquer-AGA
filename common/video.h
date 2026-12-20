@@ -103,7 +103,14 @@ void Set_DD_Palette(void* palette);
 
 #ifdef AMIGA_PROTO
 /*
-** Tells the Amiga screen that the tactical view (screen rect tx,ty,tw,th in game pixels)
+** Amiga preview: fixed row-pair blend table built from a theater's base palette
+** (768 bytes, 6-bit RGB). Released before menus, which then use a lazily built table.
+*/
+void Amiga_Build_Blend_Table(const void* palette);
+void Amiga_Release_Blend_Table();
+
+/*
+** Tells the stats code that the tactical view (screen rect tx,ty,tw,th in 640x512 pixels)
 ** was scrolled so that its content moved to show map pixels dx,dy further right/down.
 */
 void Amiga_Note_Scroll(int dx, int dy, int tx, int ty, int tw, int th);

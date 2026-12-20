@@ -52,6 +52,15 @@ int MixFileHandler(VQAHandle* vqa, int action, void* buffer, int nbytes);
 #ifndef REMASTER_BUILD
 VQAHandle* Open_Movie(const char* name)
 {
+#ifdef __amigaos__
+    /*
+    ** Amiga: no videos on the hires track (see Play_Movie in conquer.cpp). Callers already
+    ** handle a missing movie.
+    */
+    if (Get_Resolution_Factor() != 0) {
+        return 0;
+    }
+#endif
     if (!Debug_Quiet && Get_Digi_Handle() != -1) {
         AnimControl.OptionFlags |= VQAOPTF_AUDIO;
     } else {

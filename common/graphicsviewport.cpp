@@ -44,6 +44,15 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "graphicsviewport.h"
+#include "amiga_b2.h"
+#ifdef AMIGA_PROTO
+/* B2: halved pages must go through the software blitter, which knows the row layout. */
+#define AMIGA_NOT_HALVED && !Amiga_Halved(*this) && !Amiga_Halved(dest)
+#define AMIGA_NOT_HALVED_SELF && !Amiga_Halved(*this)
+#else
+#define AMIGA_NOT_HALVED
+#define AMIGA_NOT_HALVED_SELF
+#endif
 
 #include "buffer.h"
 #include "drawbuff.h"
@@ -533,7 +542,7 @@ bool GraphicViewPortClass::Blit(GraphicViewPortClass& dest,
 {
     bool return_code = false;
 
-    if (IsHardware && dest.IsHardware) {
+    if (IsHardware && dest.IsHardware AMIGA_NOT_HALVED) {
         return (DD_Linear_Blit_To_Linear(dest,
                                          XPos + x_pixel,
                                          YPos + y_pixel,
@@ -572,7 +581,7 @@ bool GraphicViewPortClass::Blit(GraphicViewPortClass& dest, int dx, int dy, bool
 {
     bool return_code = false;
 
-    if (IsHardware && dest.IsHardware) {
+    if (IsHardware && dest.IsHardware AMIGA_NOT_HALVED) {
         return (DD_Linear_Blit_To_Linear(
             dest, XPos, YPos, dest.Get_XPos() + dx, dest.Get_YPos() + dy, Width, Height, trans));
     } else {
@@ -604,7 +613,7 @@ bool GraphicViewPortClass::Blit(GraphicViewPortClass& dest, bool trans)
 {
     bool return_code = false;
 
-    if (IsHardware && dest.IsHardware) {
+    if (IsHardware && dest.IsHardware AMIGA_NOT_HALVED) {
         return (DD_Linear_Blit_To_Linear(dest,
                                          XPos,
                                          YPos,
@@ -896,7 +905,7 @@ void GraphicViewPortClass::Draw_Line(int sx, int sy, int dx, int dy, unsigned ch
  *=========================================================================*/
 void GraphicViewPortClass::Fill_Rect(int sx, int sy, int dx, int dy, unsigned char color)
 {
-    if (AllowHardwareBlitFills && IsHardware && ((dx - sx) * (dy - sy) >= (32 * 32))
+    if (AllowHardwareBlitFills && IsHardware AMIGA_NOT_HALVED_SELF && ((dx - sx) * (dy - sy) >= (32 * 32))
         && GraphicBuff->Get_DD_Surface()->IsReadyToBlit()) {
         Rect dest_rectangle(sx + XPos, sy + YPos, dx - sx, dy - sy);
         Rect self_rect(XPos, YPos, Width, Height);

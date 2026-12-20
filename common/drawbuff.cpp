@@ -11,6 +11,7 @@
 // with this program. If not, see https://github.com/electronicarts/CnC_Remastered_Collection
 #include "drawbuff.h"
 #include "graphicsviewport.h"
+#include "amiga_b2.h"
 #include <string.h>
 #include <algorithm>
 
@@ -19,6 +20,11 @@ int Buffer_Get_Pixel(void* thisptr, int x, int y)
     GraphicViewPortClass& vp = *static_cast<GraphicViewPortClass*>(thisptr);
 
     if ((unsigned)x < (unsigned)vp.Get_Width() && (unsigned)y < (unsigned)vp.Get_Height()) {
+#ifdef AMIGA_PROTO
+        if (Amiga_Halved(vp)) {
+            return Amiga_Row(vp, y)[x];
+        }
+#endif
         return *(reinterpret_cast<unsigned char*>(vp.Get_Offset()) + x
                  + y * (vp.Get_Pitch() + vp.Get_XAdd() + vp.Get_Width()));
     }
@@ -31,6 +37,12 @@ void Buffer_Put_Pixel(void* thisptr, int x, int y, unsigned char color)
     GraphicViewPortClass& vp = *static_cast<GraphicViewPortClass*>(thisptr);
 
     if ((unsigned)x < (unsigned)vp.Get_Width() && (unsigned)y < (unsigned)vp.Get_Height()) {
+#ifdef AMIGA_PROTO
+        if (Amiga_Halved(vp)) {
+            Amiga_Row(vp, y)[x] = color;
+            return;
+        }
+#endif
         *(reinterpret_cast<unsigned char*>(vp.Get_Offset()) + x
           + y * (vp.Get_Pitch() + vp.Get_XAdd() + vp.Get_Width())) = color;
     }
@@ -57,6 +69,18 @@ void Buffer_Fill_Rect(void* thisptr, int sx, int sy, int dx, int dy, unsigned ch
     dx = std::min(dx, vp.Get_Width() - 1);
     dy = std::min(dy, vp.Get_Height() - 1);
 
+#ifdef AMIGA_PROTO
+    if (Amiga_Halved(vp)) {
+        int pitch = vp.Get_Pitch() + vp.Get_XAdd() + vp.Get_Width();
+        unsigned char* row = Amiga_Row(vp, sy) + sx;
+        int rows = (Amiga_Abs_Y(vp, dy) >> 1) - (Amiga_Abs_Y(vp, sy) >> 1) + 1;
+        for (int i = 0; i < rows; ++i, row += pitch) {
+            memset(row, color, dx - sx + 1);
+        }
+        return;
+    }
+#endif
+
     unsigned char* offset =
         sy * (vp.Get_Pitch() + vp.Get_XAdd() + vp.Get_Width()) + sx + reinterpret_cast<unsigned char*>(vp.Get_Offset());
     int height = dy - sy + 1;
@@ -72,6 +96,13 @@ void Buffer_Clear(void* thisptr, unsigned char color)
 {
     GraphicViewPortClass& vp = *static_cast<GraphicViewPortClass*>(thisptr);
     unsigned char* offset = reinterpret_cast<unsigned char*>(vp.Get_Offset());
+
+#ifdef AMIGA_PROTO
+    if (Amiga_Halved(vp)) {
+        Buffer_Fill_Rect(thisptr, 0, 0, vp.Get_Width() - 1, vp.Get_Height() - 1, color);
+        return;
+    }
+#endif
 
     for (int h = 0; h < vp.Get_Height(); ++h) {
         memset(offset, color, vp.Get_Width());
@@ -115,6 +146,14 @@ void Buffer_Remap(void* thisptr, int sx, int sy, int width, int height, void* re
     int lines = yend - ystart + 1;
     int blit_width = xend - xstart + 1;
     unsigned char* fading_table = static_cast<unsigned char*>(remap);
+
+#ifdef AMIGA_PROTO
+    if (Amiga_Halved(vp)) {
+        /* Each halved row once, or it would be darkened twice. */
+        offset = Amiga_Row(vp, ystart) + xstart;
+        lines = (Amiga_Abs_Y(vp, yend) >> 1) - (Amiga_Abs_Y(vp, ystart) >> 1) + 1;
+    }
+#endif
 
     // remap blit
     while (lines--) {
@@ -166,6 +205,13 @@ int Buffer_To_Page(int x, int y, int w, int h, void* buffer, void* view)
     unsigned char* src = xoffset + w * yoffset + static_cast<unsigned char*>(buffer);
     int lines = yend - ystart + 1;
     int blit_width = xend - xstart + 1;
+
+#ifdef AMIGA_PROTO
+    if (Amiga_Halved(vp)) {
+        Amiga_Half_Blit(vp, xstart, ystart, blit_width, lines, src, w, false);
+        return 0;
+    }
+#endif
 
     // blit
     while (lines--) {

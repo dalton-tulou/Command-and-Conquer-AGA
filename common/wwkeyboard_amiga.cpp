@@ -83,8 +83,8 @@ void WWKeyboardClassAmiga::Fill_Buffer_From_System(void)
             if (ev.code == RAWKEY_WHEEL_UP || ev.code == RAWKEY_WHEEL_DOWN) {
                 if (!ev.up) {
                     unsigned short key = ev.code == RAWKEY_WHEEL_UP ? VK_MOUSEWHEEL_UP : VK_MOUSEWHEEL_DOWN;
-                    Put_Mouse_Message(key, ev.x, ev.y, false);
-                    Put_Mouse_Message(key, ev.x, ev.y, true);
+                    Put_Mouse_Message(key, ev.x, ev.y * Amiga_Screen_Y_Scale(), false);
+                    Put_Mouse_Message(key, ev.x, ev.y * Amiga_Screen_Y_Scale(), true);
                 }
             } else if (ev.code == RAWKEY_HELP) {
                 if (!ev.up) {
@@ -99,7 +99,7 @@ void WWKeyboardClassAmiga::Fill_Buffer_From_System(void)
             break;
         case AMIGA_EVENT_BUTTON: {
             static const unsigned short buttons[3] = {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON};
-            Put_Mouse_Message(buttons[ev.code], ev.x, ev.y, ev.up != 0);
+            Put_Mouse_Message(buttons[ev.code], ev.x, ev.y * Amiga_Screen_Y_Scale(), ev.up != 0);
         } break;
         case AMIGA_EVENT_FOCUS:
             if (ev.up) {
