@@ -49,8 +49,8 @@
 void const* PowerClass::PowerShape;
 void const* PowerClass::PowerBarShape;
 #ifdef AMIGA_PROTO
-/* Extra height of the power bar in 320x200 data: the two extra sidebar rows. */
-#define AMIGA_POWER_EXTRA ((SidebarClass::StripClass::MAX_VISIBLE - 4) * SidebarClass::StripClass::OBJECT_HEIGHT)
+/* Extra height of the power bar in 320x200 data: the extra sidebar rows (none on NTSC). */
+#define AMIGA_POWER_EXTRA ((SidebarClass::StripClass::Visible_Rows() - 4) * SidebarClass::StripClass::OBJECT_HEIGHT)
 #endif
 int PowerClass::POWER_Y;
 int PowerClass::POWER_HEIGHT;
@@ -142,7 +142,7 @@ void PowerClass::One_Time(void)
     POWER_Y = (dosmode) ? (88 + 9) : (7 + 70 + 13);
     POWER_HEIGHT = (dosmode) ? (80) : (200 - POWER_Y);
 #ifdef AMIGA_PROTO
-    /* The sidebar has two more rows (see StripClass::MAX_VISIBLE); the bar grows with it. */
+    /* The sidebar may have more rows (see StripClass::Visible_Rows); the bar grows with it. */
     if (dosmode) {
         POWER_HEIGHT += AMIGA_POWER_EXTRA;
     }

@@ -114,6 +114,15 @@ ShapeButtonClass SidebarClass::StripClass::UpButton[COLUMNS];
 ShapeButtonClass SidebarClass::StripClass::DownButton[COLUMNS];
 SidebarClass::StripClass::SelectClass SidebarClass::StripClass::SelectButton[COLUMNS][MAX_VISIBLE];
 
+int SidebarClass::StripClass::Visible_Rows(void)
+{
+#ifdef AMIGA_PROTO
+    return ScreenHeight > 200 ? MAX_VISIBLE : 4;
+#else
+    return MAX_VISIBLE;
+#endif
+}
+
 /*
 ** Shape data pointers
 */
@@ -225,7 +234,7 @@ void SidebarClass::One_Time(void)
     WindowList[WINDOW_SIDEBAR][WINDOWX] = ((SIDE_X + 8)) * RESFACTOR;
     WindowList[WINDOW_SIDEBAR][WINDOWY] = (SIDE_Y + 1 + TOP_HEIGHT) * RESFACTOR;
     WindowList[WINDOW_SIDEBAR][WINDOWWIDTH] = (SIDE_WIDTH)*RESFACTOR;
-    WindowList[WINDOW_SIDEBAR][WINDOWHEIGHT] = (StripClass::MAX_VISIBLE * StripClass::OBJECT_HEIGHT) * RESFACTOR;
+    WindowList[WINDOW_SIDEBAR][WINDOWHEIGHT] = (StripClass::Visible_Rows() * StripClass::OBJECT_HEIGHT) * RESFACTOR;
     //	WindowList[WINDOW_SIDEBAR][WINDOWHEIGHT] = (StripClass::MAX_VISIBLE * StripClass::OBJECT_HEIGHT-1) * RESFACTOR;
 
     /*
@@ -766,7 +775,7 @@ void SidebarClass::Draw_It(bool complete)
             ** arrows) in place.
             */
             {
-                int extra = (StripClass::MAX_VISIBLE - 4) * StripClass::OBJECT_HEIGHT;
+                int extra = (StripClass::Visible_Rows() - 4) * StripClass::OBJECT_HEIGHT;
                 /*
                 ** The left edge of the middle piece holds the top of the power bar; leave
                 ** that column out of the copy, the power bar is drawn longer instead.
@@ -1205,7 +1214,7 @@ void SidebarClass::StripClass::Init_IO(int id)
     UpButton[ID].IsSticky = true;
     UpButton[ID].ID = BUTTON_UP + id;
     UpButton[ID].X = X + (UP_X_OFFSET * RESFACTOR);
-    UpButton[ID].Y = Y + (UP_Y_OFFSET * RESFACTOR);
+    UpButton[ID].Y = Y + ((Visible_Rows() * OBJECT_HEIGHT + 1) * RESFACTOR);
 
 #if (FRENCH)
     UpButton[ID].Set_Shape(MFCD::Retrieve("STRIPUP.SHP"));
@@ -1216,7 +1225,7 @@ void SidebarClass::StripClass::Init_IO(int id)
     DownButton[ID].IsSticky = true;
     DownButton[ID].ID = BUTTON_DOWN + id;
     DownButton[ID].X = X + (DOWN_X_OFFSET * RESFACTOR);
-    DownButton[ID].Y = Y + (DOWN_Y_OFFSET * RESFACTOR);
+    DownButton[ID].Y = UpButton[ID].Y;
 
     /*
     ** Buttons are in a slightly different position in the new sidebar
@@ -1226,7 +1235,7 @@ void SidebarClass::StripClass::Init_IO(int id)
 
     DownButton[ID].Set_Shape(MFCD::Retrieve("STRIPDN.SHP"));
 
-    for (int index = 0; index < MAX_VISIBLE; index++) {
+    for (int index = 0; index < Visible_Rows(); index++) {
         SelectClass& g = SelectButton[ID][index];
         g.ID = BUTTON_SELECT;
         g.X = X;
@@ -1333,7 +1342,7 @@ void SidebarClass::StripClass::Activate(void)
     DownButton[ID].Zap();
     Map.Add_A_Button(DownButton[ID]);
 
-    for (int index = 0; index < MAX_VISIBLE; index++) {
+    for (int index = 0; index < Visible_Rows(); index++) {
         SelectButton[ID][index].Zap();
         Map.Add_A_Button(SelectButton[ID][index]);
     }
@@ -1358,7 +1367,7 @@ void SidebarClass::StripClass::Deactivate(void)
 {
     Map.Remove_A_Button(UpButton[ID]);
     Map.Remove_A_Button(DownButton[ID]);
-    for (int index = 0; index < MAX_VISIBLE; index++) {
+    for (int index = 0; index < Visible_Rows(); index++) {
         Map.Remove_A_Button(SelectButton[ID][index]);
     }
 }
@@ -1427,7 +1436,7 @@ bool SidebarClass::StripClass::Scroll(bool up)
             return (false);
         Scroller--;
     } else {
-        if (TopIndex + MAX_VISIBLE >= BuildableCount)
+        if (TopIndex + Visible_Rows() >= BuildableCount)
             return (false);
         Scroller++;
     }
@@ -1503,7 +1512,7 @@ bool SidebarClass::StripClass::AI(KeyNumType& input, int, int)
     **	logic handler. This might result in up or down scrolling.
     */
     if (!IsScrolling && Scroller) {
-        if (BuildableCount <= MAX_VISIBLE) {
+        if (BuildableCount <= Visible_Rows()) {
             Scroller = 0;
         } else {
 
@@ -1524,7 +1533,7 @@ bool SidebarClass::StripClass::AI(KeyNumType& input, int, int)
                 }
 
             } else {
-                if (TopIndex + MAX_VISIBLE >= BuildableCount) {
+                if (TopIndex + Visible_Rows() >= BuildableCount) {
                     Scroller = 0;
                 } else {
                     Scroller--;
@@ -1668,7 +1677,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
         /*
         ** New sidebar needs to be drawn not filled
         */
-        if (BuildableCount < MAX_VISIBLE) {
+        if (BuildableCount < Visible_Rows()) {
 #ifdef AMIGA_PROTO
             /*
             ** The empty-strip art covers four rows; repeat it lower down for the extra rows.
@@ -1676,7 +1685,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
             CC_Draw_Shape(LogoShapes,
                           ID,
                           X + (2 * RESFACTOR),
-                          Y + (MAX_VISIBLE - 4) * OBJECT_HEIGHT * RESFACTOR,
+                          Y + (Visible_Rows() - 4) * OBJECT_HEIGHT * RESFACTOR,
                           WINDOW_MAIN,
                           SHAPE_WIN_REL | SHAPE_NORMAL,
                           0);
@@ -1694,7 +1703,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
         **	Loop through all the buildable objects that are visible in the strip and render
         **	them. Their Y offset may be adjusted if the strip is in the process of scrolling.
         */
-        for (int i = 0; i < MAX_VISIBLE + (IsScrolling ? 1 : 0); i++) {
+        for (int i = 0; i < Visible_Rows() + (IsScrolling ? 1 : 0); i++) {
             bool production;
             bool completed;
             int stage;

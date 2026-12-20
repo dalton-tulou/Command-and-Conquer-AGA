@@ -197,13 +197,13 @@ public:
             OBJECT_WIDTH = 32,   // Pixel width of each buildable object.
             STRIP_WIDTH = 35,    // Width of strip (not counting border lines).
 #ifdef AMIGA_PROTO
-            MAX_VISIBLE = 6,     // PAL 320x256 leaves room for two more rows.
+            MAX_VISIBLE = 6,     // Room for: PAL 320x256 has two more rows (see Visible_Rows).
 #else
             MAX_VISIBLE = 4,     // Number of object slots visible at any one time.
 #endif
             SCROLL_RATE = 12,    // The pixel jump while scrolling (larger is faster).
             UP_X_OFFSET = 2,     // Scroll up arrow coordinates.
-            UP_Y_OFFSET = int(MAX_VISIBLE) * int(OBJECT_HEIGHT) + 1,
+            UP_Y_OFFSET = int(MAX_VISIBLE) * int(OBJECT_HEIGHT) + 1, // Init_IO uses Visible_Rows.
             DOWN_X_OFFSET = 18,          // Scroll down arrow coordinates.
             DOWN_Y_OFFSET = UP_Y_OFFSET, // BGint(MAX_VISIBLE)*int(OBJECT_HEIGHT)+1,
             SBUTTON_WIDTH = 16,          // Width of the mini-scroll button.
@@ -213,6 +213,12 @@ public:
             TEXT_Y_OFFSET = 15,          // Y offset to print "ready" text.
             TEXT_COLOR = 255             // Color to use for the "Ready" text.
         };
+
+        /*
+        **	The rows of icons shown. On the Amiga PAL (320x256) has room for MAX_VISIBLE,
+        **	NTSC (320x200) for the original four, with the scroll buttons below them.
+        */
+        static int Visible_Rows(void);
 
         /*
         **	This is the coordinate of the upper left corner that this side strip
