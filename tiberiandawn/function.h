@@ -239,6 +239,9 @@ inline CELL Coord_YCell(COORDINATE coord)
 #include "combuf.h"
 #include "connect.h"
 #include "connmgr.h"
+#ifdef NETWORKING
+#include "nullmgr.h"
+#endif
 #include "msglist.h"
 #include "loaddlg.h"
 #include "ipxaddr.h"
@@ -577,15 +580,17 @@ void Net_Reconnect_Dialog(int reconn, int fresh, int oldest_index, unsigned int 
 /*
 ** NULLDLG.CPP
 */
-int Init_Null_Modem(SerialSettingsType* settings);
 void Shutdown_Modem(void);
 void Modem_Signoff(void);
 int Test_Null_Modem(void);
 int Reconnect_Modem(void);
 void Destroy_Null_Connection(int id, int error);
-GameType Select_Serial_Dialog(void);
+GameType Null_Modem_Game(void);
+int Null_Modem_Again(void);
+bool Null_Auto(void);
+int Null_Auto_Value(const char* name, int value);
+void Null_Auto_Frame(void);
 int Com_Scenario_Dialog(void);
-int Com_Show_Scenario_Dialog(void);
 
 void Smart_Printf(char* format, ...);
 void Hex_Dump_Data(char* buffer, int length);

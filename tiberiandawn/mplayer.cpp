@@ -180,8 +180,14 @@ GameType Select_MPlayer_Game(void)
                                 d_internet_w,
                                 d_internet_h);
 #endif //(0)
+#ifdef __amigaos__
+    /* The Amiga has no network card here: the button is for a null-modem cable (nullgame.cpp). */
+    TextButtonClass ipxbtn(BUTTON_IPX,
+                           TXT_NULL_MODEM,
+#else
     TextButtonClass ipxbtn(BUTTON_IPX,
                            TXT_NETWORK,
+#endif
                            TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW,
                            d_ipx_x,
                            d_ipx_y,
@@ -481,8 +487,18 @@ GameType Select_MPlayer_Game(void)
 #endif //(0)
 
             case (BUTTON_IPX):
+#if defined(__amigaos__) && defined(NETWORKING)
+                retval = Null_Modem_Game();
+                if (retval != GAME_NORMAL) {
+                    process = false;
+                } else {
+                    buttons[curbutton]->IsPressed = false;
+                    display = REDRAW_ALL;
+                }
+#else
                 retval = GAME_IPX;
                 process = false;
+#endif
                 break;
 
             case (BUTTON_CANCEL):

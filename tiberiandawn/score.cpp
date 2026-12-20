@@ -1034,8 +1034,12 @@ void Cycle_Wait_Click(void)
     int counter = 0;
     int minclicks = 20;
     unsigned int timingtime = WinTickCount.Time();
-    // SerialPacketType sendpacket;
-    // SerialPacketType receivepacket;
+#ifdef NETWORKING
+    SerialPacketType sendpacket;
+    memset(&sendpacket, 0, sizeof(sendpacket));
+    char receivepacket[NULLMODEM_RECEIVE_MAX];
+    int packetlen;
+#endif
     // int packetlen;
 
     Keyboard->Clear();
@@ -1043,8 +1047,7 @@ void Cycle_Wait_Click(void)
 
         if (GameToPlay == GAME_NULL_MODEM || GameToPlay == GAME_MODEM) {
             // GameToPlay == GAME_INTERNET) {
-// PG_TO_FIX
-#if (0)
+#ifdef NETWORKING
             //
             // send a timing packet if enough time has gone by.
             //

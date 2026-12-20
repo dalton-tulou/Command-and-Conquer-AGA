@@ -1,4 +1,5 @@
 set(TIBDAWN_SRC
+    nullwire.cpp
     aadata.cpp
     abstract.cpp
     adata.cpp
@@ -131,6 +132,8 @@ if(NETWORKING)
         ipxgconn.cpp
         ipxmgr.cpp
         netdlg.cpp
+        nullgame.cpp
+        nullmgr.cpp
     )
 endif()
 

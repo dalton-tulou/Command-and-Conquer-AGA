@@ -244,7 +244,9 @@ extern int AllowAttract;
 ** Modem globals
 */
 extern bool ModemService;
-// extern NullModemClass 								NullModem;
+#ifdef NETWORKING
+extern NullModemClass NullModem;
+#endif
 // extern DynamicVectorClass<PhoneEntryClass *>	PhoneBook;
 extern int CurPhoneIdx;
 extern DynamicVectorClass<char*> InitStrings;

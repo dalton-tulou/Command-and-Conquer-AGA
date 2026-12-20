@@ -32,6 +32,9 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#ifdef NETWORKING
+#include "nullwire.h"
+#endif
 #include "common/vqaconfig.h"
 
 #ifdef JAPANESE
@@ -421,14 +424,20 @@ int AllowAttract = 0; // 1 = allow attract mode
 ** perform any allocations;
 ** the class itself is ?? bytes.
 */
-#if (0)                      // PG_TO_FIX
-bool ModemService = true;    // When false disable servicing modem.
+#ifdef NETWORKING
+/*
+** The original's buffer holds 200 bytes of 13-byte events; here events are bigger, so
+** the buffer is sized to hold as many of them (the wire packet stays the same size).
+*/
 NullModemClass NullModem(16, // number of send entries
                          64, // number of receive entries
-                         //	sizeof (EventClass) * MAX_EVENTS,	// maxlen of entry buffer
-                         (200 / sizeof(EventClass)) * sizeof(EventClass) + sizeof(CommHeaderType),
+                         (200 / NullWire::EVENT_SIZE) * sizeof(EventClass) + sizeof(CommHeaderType),
                          0x1234); // Magic number must have each digit unique
                                   // and different from the queue magic number
+#endif
+
+#if (0)                      // PG_TO_FIX
+bool ModemService = true;    // When false disable servicing modem.
 
 DynamicVectorClass<PhoneEntryClass*> PhoneBook;
 int CurPhoneIdx; // current phonebook index, for dialing

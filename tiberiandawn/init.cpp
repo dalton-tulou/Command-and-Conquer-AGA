@@ -880,6 +880,12 @@ bool Select_Game(bool fade)
     } else {
         selection = SEL_MULTIPLAYER_GAME;
     }
+#ifdef NETWORKING
+    /* The automatic null-modem test (nullgame.cpp) goes straight to the connection. */
+    if (Null_Auto() && GameToPlay == GAME_NORMAL) {
+        selection = SEL_MULTIPLAYER_GAME;
+    }
+#endif
 
     /*
     **	Main menu processing; only do this if we're not in editor mode.
@@ -1174,6 +1180,16 @@ bool Select_Game(bool fade)
                 **	they want.
                 */
                 case GAME_NORMAL:
+#ifdef NETWORKING
+                    if (Null_Auto()) {
+                        GameToPlay = Null_Modem_Game();
+                        if (GameToPlay == GAME_NORMAL) {
+                            printf("AUTOTEST no connection\n");
+                            exit(3);
+                        }
+                        break;
+                    }
+#endif
                     GameToPlay = Select_MPlayer_Game();
                     if (GameToPlay == GAME_NORMAL) { // 'Cancel'
                         display = true;
@@ -1194,27 +1210,18 @@ bool Select_Game(bool fade)
                     break;
                 case GAME_NULL_MODEM:
                 case GAME_MODEM:
-#if (0)
+#ifdef NETWORKING
+                    /*
+                    ** Back from a null-modem game with the cable still connected: the
+                    ** same side hosts again.
+                    */
                     if (NullModem.Num_Connections()) {
                         NullModem.Init_Send_Queue();
-
-                        if ((GameToPlay == GAME_NULL_MODEM && ModemGameToPlay == MODEM_NULL_HOST)
-                            || (GameToPlay == GAME_MODEM && ModemGameToPlay == MODEM_DIALER)) {
-
-                            if (!Com_Scenario_Dialog()) {
-                                GameToPlay = Select_Serial_Dialog();
-                                if (GameToPlay == GAME_NORMAL) { // user hit Cancel
-                                    display = true;
-                                    selection = SEL_NONE;
-                                }
-                            }
-                        } else {
-                            if (!Com_Show_Scenario_Dialog()) {
-                                GameToPlay = Select_Serial_Dialog();
-                                if (GameToPlay == GAME_NORMAL) { // user hit Cancel
-                                    display = true;
-                                    selection = SEL_NONE;
-                                }
+                        if (!Null_Modem_Again()) {
+                            GameToPlay = Select_MPlayer_Game();
+                            if (GameToPlay == GAME_NORMAL) { // user hit Cancel
+                                display = true;
+                                selection = SEL_NONE;
                             }
                         }
                     } else {
@@ -1270,11 +1277,16 @@ bool Select_Game(bool fade)
                     if (PacketTransport)
                         delete PacketTransport;
 
+#ifdef __amigaos__
+                    /* No network game on the Amiga (the menu offers null modem instead). */
+                    if (false) {
+#else
                     PacketTransport = new UDPInterfaceClass;
                     assert(PacketTransport != NULL);
 
                     DBG_LOG("C&C - About to call Init_Network.\n");
                     if (GameToPlay == GAME_IPX && Init_Network() && Remote_Connect()) {
+#endif
                         Options.ScoreVolume = 0;
                         ScenPlayer = SCEN_PLAYER_MPLAYER;
                         ScenDir = SCEN_DIR_EAST;

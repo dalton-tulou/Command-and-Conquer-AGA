@@ -342,8 +342,9 @@ void Main_Game(int argc, char* argv[])
             switch (GameToPlay) {
             case GAME_NULL_MODEM:
             case GAME_MODEM:
-                // ST - 1/2/2019 4:04PM
-                // Modem_Signoff();
+#ifdef NETWORKING
+                Modem_Signoff();
+#endif
                 break;
 
             case GAME_IPX:
@@ -1636,6 +1637,11 @@ bool Main_Loop()
     */
     if (Get_Mouse_State())
         Show_Mouse();
+
+#ifdef NETWORKING
+    /* The automatic null-modem test's orders (nullgame.cpp). */
+    Null_Auto_Frame();
+#endif
 
 #ifdef __amigaos__
     /*

@@ -175,10 +175,12 @@ void WinsockInterfaceClass::Close(void)
  *=============================================================================================*/
 void WinsockInterfaceClass::Close_Socket(void)
 {
+#ifndef __amigaos__
     if (Socket != INVALID_SOCKET) {
         closesocket(Socket);
         Socket = INVALID_SOCKET;
     }
+#endif
 }
 
 /***********************************************************************************************
@@ -536,6 +538,17 @@ void WinsockInterfaceClass::Broadcast(void* buffer, int buffer_len)
  * HISTORY:                                                                                    *
  *    8/5/97 12:05PM ST : Created                                                              *
  *=============================================================================================*/
+#ifdef __amigaos__
+/* No sockets on the Amiga: the serial transport (amiga_serial.cpp) has none to set up. */
+void WinsockInterfaceClass::Clear_Socket_Error(SOCKET)
+{
+}
+
+bool WinsockInterfaceClass::Set_Socket_Options(void)
+{
+    return (true);
+}
+#else
 void WinsockInterfaceClass::Clear_Socket_Error(SOCKET socket)
 {
     unsigned int error_code;
@@ -589,6 +602,7 @@ bool WinsockInterfaceClass::Set_Socket_Options(void)
 
     return (true);
 }
+#endif // __amigaos__
 
 #else // NETWORKING
 

@@ -200,8 +200,14 @@ if(NETWORKING)
         connect.cpp
         ipxaddr.cpp
         wsproto.cpp
-        wspudp.cpp
     )
+    if(AMIGAOS)
+        # No network card: the serial port for null-modem play (tiberiandawn/nullgame.cpp).
+        list(APPEND COMMONV_SRC amiga_serial.cpp)
+    else()
+        # A null-modem cable over TCP, for testing two games against each other.
+        list(APPEND COMMONV_SRC wspudp.cpp tcpserial.cpp)
+    endif()
 endif()
 
 file(GLOB_RECURSE COMMON_HEADERS "*.h")

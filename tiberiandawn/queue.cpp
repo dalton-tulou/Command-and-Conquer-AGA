@@ -560,12 +560,9 @@ static void Queue_AI_Multiplayer(void)
     //	Initialize the packet buffer pointer & its max size
     //------------------------------------------------------------------------
     if (GameToPlay == GAME_MODEM || GameToPlay == GAME_NULL_MODEM) {
-// PG_TO_FIX
-#if (0)
         multi_packet_buf = NullModem.BuildBuf;
         multi_packet_max = NullModem.MaxLen - sizeof(CommHeaderType);
         net = &NullModem;
-#endif
     } else if (GameToPlay == GAME_IPX || GameToPlay == GAME_INTERNET) {
         multi_packet_buf = MetaPacket;
         multi_packet_max = MetaSize;
@@ -1675,10 +1672,6 @@ static RetcodeType Process_Receive_Packet(ConnManClass* net,
  *=========================================================================*/
 static RetcodeType Process_Serial_Packet(char* multi_packet_buf, int first_time)
 {
-    multi_packet_buf;
-    first_time;
-    return (RC_NORMAL);
-#if (0)                              // ST - 1/2/2019 5:28PM
     SerialPacketType* serial_packet; // for parsing serial packets
     int player_gone;
     EventClass* event;
@@ -1764,7 +1757,6 @@ static RetcodeType Process_Serial_Packet(char* multi_packet_buf, int first_time)
     }
 
     return (RC_NORMAL);
-#endif
 } // end of Process_Serial_Packet
 
 /***************************************************************************
@@ -1966,7 +1958,6 @@ static int Handle_Timeout(ConnManClass* net, int* their_frame, unsigned short* t
     // For modem, attempt to reconnect; if that fails, save the game & bail.
     //------------------------------------------------------------------------
     if (GameToPlay == GAME_MODEM || GameToPlay == GAME_NULL_MODEM) {
-#if (0) // ST - 1/2/2019 5:28PM
         if (net->Num_Connections()) {
             if (!Reconnect_Modem()) {
                 return (0);
@@ -1974,7 +1965,6 @@ static int Handle_Timeout(ConnManClass* net, int* their_frame, unsigned short* t
                 return (1);
             }
         }
-#endif
     }
 
     //------------------------------------------------------------------------
@@ -2943,6 +2933,11 @@ static int Execute_DoList(int,
                         index = ((DoList[j].Frame - DoList[j].Data.FrameInfo.Delay) & 0x001f);
                         if (CRC[index] != DoList[j].Data.FrameInfo.CRC) {
                             Print_CRCs(&DoList[j]);
+                            if (Null_Auto()) {
+                                printf("AUTOTEST out of sync frame %d\n", (int)Frame);
+                                fflush(stdout);
+                                _Exit(2);
+                            }
                             if (WWMessageBox().Process(TXT_OUT_OF_SYNC, TXT_CONTINUE, TXT_STOP) == 0) {
                                 if ((GameToPlay == GAME_IPX || GameToPlay == GAME_INTERNET) && net) {
                                     CCDebugString("C&C95 = Destroying connections due to bad frame info packet\n");
