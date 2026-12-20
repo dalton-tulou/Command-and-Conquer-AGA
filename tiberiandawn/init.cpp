@@ -491,6 +491,27 @@ bool Init_Game(int, char*[])
             new MFCD("disk2/general.mix"); // Never cached.
             DBG_INFO("Nod missions: disk2/general.mix registered");
         }
+
+        /*
+        ** Amiga: the videos of the GDI and Nod discs are in disk1/ and disk2/ next to the game
+        ** (both archives are called MOVIES.MIX). Both are registered, so each video is found on
+        ** whichever disc has it without swapping; a video in neither is skipped.
+        */
+        {
+            static const char* const disc_movies[] = {"disk1/movies.mix", "disk2/movies.mix"};
+            bool any = false;
+            for (unsigned i = 0; i < ARRAY_SIZE(disc_movies); i++) {
+                if (CCFileClass(disc_movies[i]).Is_Available()) {
+                    new MFCD(disc_movies[i]); // Never cached.
+                    DBG_INFO("Videos: %s registered", disc_movies[i]);
+                    any = true;
+                }
+            }
+            /* With the videos the logo plays during startup: no loading box from here on. */
+            if (any && Get_Resolution_Factor() == 0) {
+                Amiga_Loading_Off();
+            }
+        }
 #endif
 
         /*
@@ -1647,6 +1668,20 @@ void Anim_Init(void)
     if (SlowPalette) {
         AnimControl.OptionFlags |= VQAOPTF_SLOWPAL;
     }
+#ifdef __amigaos__
+    /*
+    ** Amiga: the videos are streamed from disk1/ or disk2/movies.mix. The loader reads up
+    ** to 6 frames ahead (the default NumFrameBufs, 0.4 s), and their sound is queued in the
+    ** mixer (vqaaudio_amiga.cpp), so a slow read or a slow frame is caught up later. If
+    ** the pictures still fall behind the sound, frames are skipped (no VQACFGF_NOSKIP)
+    ** instead of the sound running ahead.
+    ** Sound blocks of 2048 bytes (1024 samples): at most 46 ms is left unplayed at the end.
+    ** The ring holds about 3 s of mono sound.
+    */
+    AnimControl.DrawFlags &= ~VQACFGF_NOSKIP;
+    AnimControl.HMIBufSize = 2048;
+    AnimControl.AudioBufSize = 64 * 2048;
+#endif
     //	AnimControl.AudioBuf = (unsigned char *)HidPage.Get_Buffer();
     //	AnimControl.AudioBufSize = 32768U;
     // AnimControl.DigiCard = NewConfig.DigitCard;

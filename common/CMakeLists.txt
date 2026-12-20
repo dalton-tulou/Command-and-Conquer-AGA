@@ -162,6 +162,17 @@ elseif(AMIGAOS)
         COMMENT "Assembling Kalms c2p_rect"
     )
     set_source_files_properties("${KALMSC2P_OBJ}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    list(APPEND COMMONV_SRC "${KALMSC2P_OBJ}")
+    # Kalms' full-screen c2p1x1_8_c5_040 (public domain), for the videos.
+    set(KALMSC2P_FULL_OBJ "${CMAKE_CURRENT_BINARY_DIR}/c2p1x1_8_c5_040.o")
+    add_custom_command(
+        OUTPUT "${KALMSC2P_FULL_OBJ}"
+        COMMAND "${AMIGA_VASM}" -quiet -Fhunk -m68060 -o "${KALMSC2P_FULL_OBJ}" "${CMAKE_CURRENT_SOURCE_DIR}/kalmsc2p/c2p1x1_8_c5_040.s"
+        DEPENDS kalmsc2p/c2p1x1_8_c5_040.s
+        COMMENT "Assembling Kalms c2p1x1_8_c5_040"
+    )
+    set_source_files_properties("${KALMSC2P_FULL_OBJ}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    list(APPEND COMMONV_SRC "${KALMSC2P_FULL_OBJ}")
 else()
     list(APPEND COMMONV_SRC soundio_null.cpp vqaaudio_null.cpp)
 endif()

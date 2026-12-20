@@ -308,6 +308,9 @@ bool Save_Game(const char* file_name, const char* descr)
  *=========================================================================*/
 bool Load_Game(int id)
 {
+#ifdef __amigaos__
+    Amiga_Briefing_Pending = false;
+#endif
     char name[_MAX_FNAME + _MAX_EXT];
 
     /*

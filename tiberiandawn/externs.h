@@ -442,6 +442,18 @@ extern "C" void Amiga_Screen_Set_View(int rows);
 /* Rows the dialogs are centred in: 200 in the PAL menus, otherwise the whole screen. */
 extern "C" int Amiga_Screen_View_H(void);
 #define DIALOG_SCREEN_H() Amiga_Screen_View_H()
+/*
+** Without the briefing video (no disk1/ or disk2/movies.mix with it) a new mission opens
+** with the briefing text instead, once the map is on screen (Main_Loop). Not after a
+** restart or a loaded game.
+*/
+extern bool Amiga_Briefing_Pending;
+/* Is the video NAME (without .VQA) in one of the registered video archives? */
+bool Amiga_Movie_Available(char const* name);
+/* Around VQA_Play: the frames go through the video C2P (Amiga_Video_* in amiga_screen.c). */
+struct _VQAHandle;
+bool Amiga_Movie_Begin(struct _VQAHandle* vqa);
+void Amiga_Movie_End(void);
 /* A timestamped line in debug.log, to see where loading a scenario takes its time. */
 #define AMIGA_LOAD_MARK(text) CCDebugString("Scenario load: " text "\n")
 #else

@@ -56,6 +56,9 @@ typedef struct
     int NumSkipped;
     int WaitsOnFlipper;
     int WaitsOnLoader;
+#ifdef __amigaos__
+    int Direct; /* the callback takes Flipper.CurFrame->Image; ImageBuf is not written */
+#endif
 } VQADrawer;
 
 uint8_t* VQA_GetPalette(VQAHandle* handle);
@@ -64,5 +67,12 @@ void VQA_SetDrawBuffer(VQAHandle* handle, uint8_t* buffer, unsigned width, unsig
 void VQA_ConfigureDrawer(VQAHandle* handle);
 int VQA_SelectFrame(VQAHandle* handle);
 void VQA_PrepareFrame(VQAData* data);
+
+#ifdef __amigaos__
+/* Decode a loaded frame into its node's Image (codebook, pointers, UnVQ). */
+void VQA_DecodeFrame(VQAData* vqabuf, VQAFrameNode* frame, int width, int height, int blockw, int blockh);
+/* Frames decoded and the time spent on it since the last call (microseconds). */
+void VQA_DecodeStats(unsigned long* frames, unsigned long* us);
+#endif
 
 #endif

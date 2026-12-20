@@ -112,9 +112,21 @@ VQAErrorType VQA_Play(VQAHandle* handle, VQAPlayMode mode)
         }
 
         while (mode != 1) {
+            /*
+            ** VIDEO_MEMORY_SET: the loader has reached the end of the file. FLAG_8: the
+            ** drawer has run out of loaded frames too. Stopping at the first (as the
+            ** decompiled loop did) drops the frames still queued: up to NumFrameBufs
+            ** (6 by default). The original DOS player draws them.
+            */
+#ifdef __amigaos__
+            if (data->Flags & VQA_DATA_FLAG_8) {
+                break;
+            }
+#else
             if (data->Flags & (VQA_DATA_FLAG_VIDEO_MEMORY_SET | VQA_DATA_FLAG_8)) {
                 break;
             }
+#endif
 
             if (data->Flags & VQA_DATA_FLAG_VIDEO_MEMORY_SET) {
                 VQAMovieDone = true;

@@ -1129,6 +1129,16 @@ int VQA_LoadFrame(VQAHandle* handle)
 
     curframe->FrameNum = loader->CurFrameNum++;
     loader->LastFrameNum = loader->CurFrameNum;
+#ifdef __amigaos__
+    if (curframe->Image) {
+        VQA_DecodeFrame(data,
+                        curframe,
+                        handle->Header.ImageWidth,
+                        handle->Header.ImageHeight,
+                        handle->Header.BlockWidth,
+                        handle->Header.BlockHeight);
+    }
+#endif
     curframe->Flags |= 1;
     loader->CurFrame = curframe->Next;
 
@@ -1271,17 +1281,29 @@ VQAData* VQA_AllocBuffers(VQAHeader* header, VQAConfig* config)
     data->Loader.FullCB = data->CBData;
 
     // Make linked list of framenodes.
+#ifdef __amigaos__
+    /* Every queued frame is decoded when loaded (VQA_DecodeFrame), so the queue holds pictures. */
+    size_t image_size = (header->BlockWidth == 4 && (header->BlockHeight == 2 || header->BlockHeight == 4))
+                            ? (size_t)header->ImageWidth * header->ImageHeight
+                            : 0;
+#else
+    size_t image_size = 0;
+#endif
     for (int index = 0; index < config->NumFrameBufs; ++index) {
-        framenode = (VQAFrameNode*)calloc(data->MaxPalSize + data->MaxPtrSize + sizeof(VQAFrameNode), 1);
+        framenode = (VQAFrameNode*)calloc(data->MaxPalSize + data->MaxPtrSize + image_size + sizeof(VQAFrameNode), 1);
 
         if (!framenode) {
             VQA_FreeBuffers(data, config, header);
             return 0;
         }
 
-        data->MemUsed += data->MaxPalSize + data->MaxPtrSize + sizeof(VQAFrameNode);
+        data->MemUsed += data->MaxPalSize + data->MaxPtrSize + image_size + sizeof(VQAFrameNode);
         framenode->Pointers = reinterpret_cast<uint8_t*>(&framenode[1]);
         framenode->Palette = reinterpret_cast<uint8_t*>(&framenode[1]) + data->MaxPtrSize;
+#ifdef __amigaos__
+        framenode->Image =
+            image_size ? reinterpret_cast<uint8_t*>(&framenode[1]) + data->MaxPtrSize + data->MaxPalSize : nullptr;
+#endif
         framenode->Codebook = data->CBData;
 
         if (index > 0) {

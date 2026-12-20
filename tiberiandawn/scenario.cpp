@@ -100,6 +100,10 @@ ScenarioClass::ScenarioClass(void)
  * HISTORY:                                                                                    *
  *   07/04/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
+#ifdef __amigaos__
+bool Amiga_Briefing_Pending = false;
+#endif
+
 bool Start_Scenario(char* root, bool briefing)
 {
 
@@ -108,6 +112,15 @@ bool Start_Scenario(char* root, bool briefing)
         return (false);
     }
     CCDebugString("C&C95 - Scenario read OK.\n");
+#ifdef __amigaos__
+    /*
+    ** AMIGA_START (test starts) skips it unless AMIGA_BRIEFING=1. Not shown when the briefing
+    ** video plays instead (Amiga_Movie_Available: the video is in disk1/ or disk2/).
+    */
+    Amiga_Briefing_Pending = briefing && GameToPlay == GAME_NORMAL && Scen.BriefingText[0] != 0
+                             && (!getenv("AMIGA_START") || getenv("AMIGA_BRIEFING"))
+                             && !(Amiga_Movie_Available(BriefMovie) && !getenv("AMIGA_START"));
+#endif
 
     if (Is_Demo()) {
         if (briefing) {

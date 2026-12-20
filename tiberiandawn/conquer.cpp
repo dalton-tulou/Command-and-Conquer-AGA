@@ -1637,6 +1637,16 @@ bool Main_Loop()
     if (Get_Mouse_State())
         Show_Mouse();
 
+#ifdef __amigaos__
+    /*
+    ** The mission briefing in place of the video, over the map once it has been shown.
+    */
+    if (Amiga_Briefing_Pending && Frame > 2) {
+        Amiga_Briefing_Pending = false;
+        Restate_Mission(Scen.ScenarioName, TXT_OK, TXT_NONE);
+        Map.Flag_To_Redraw(true);
+        Keyboard->Clear();
+    }
     /*
     ** Call the focus loss handler
     */
@@ -2218,6 +2228,85 @@ extern void Resume_Audio_Thread(void);
 // Play
 extern void Play_Movie_GlyphX(const char* movie_name, ThemeType theme);
 
+#ifdef __amigaos__
+/*
+** The rows the playing video covers in SysMemPage (VQA_ConfigureDrawer centres it), for
+** the video C2P (Amiga_Video_*). Amiga_Movie_Begin returns false when that C2P is not
+** available: the frames then go to the screen page and the normal Show.
+*/
+static int amiga_movie_y, amiga_movie_rows;
+static VQAHandle* amiga_movie_vqa;
+
+bool Amiga_Movie_Begin(VQAHandle* vqa)
+{
+    unsigned long frames, us;
+    VQA_DecodeStats(&frames, &us); /* from zero (the frames read ahead in VQA_Open count) */
+    amiga_movie_vqa = vqa;
+    amiga_movie_rows = vqa->Header.ImageHeight;
+    amiga_movie_y = (vqa->Config.ImageHeight - vqa->Header.ImageHeight) / 2;
+    if (vqa->Header.ImageWidth != 320 || !vqa->VQABuf->FrameData->Image) {
+        DBG_INFO("Video C2P off (picture %dx%d, block %dx%d): frames go through the screen page",
+                 vqa->Header.ImageWidth,
+                 vqa->Header.ImageHeight,
+                 vqa->Header.BlockWidth,
+                 vqa->Header.BlockHeight);
+        return false;
+    }
+    if (!Amiga_Video_Begin()) {
+        DBG_INFO("Video C2P off (%s): frames go through the screen page", Amiga_Video_Error());
+        return false;
+    }
+    /* The queued, already decoded picture goes straight to the C2P (VQ_Call_Back). */
+    vqa->VQABuf->Drawer.Direct = 1;
+    return true;
+}
+
+void Amiga_Movie_End(void)
+{
+    unsigned long dframes, dus;
+    VQA_DecodeStats(&dframes, &dus);
+    if (dframes) {
+        DBG_INFO("Video decoding: %lu frames, %lu.%02lu ms per frame (when loaded, into the queue)",
+                 dframes,
+                 dus / dframes / 1000,
+                 dus / dframes % 1000 / 10);
+    }
+    if (Amiga_Video_Active()) {
+        unsigned long frames, c2p_us, wait_us;
+        Amiga_Video_Stats(&frames, &c2p_us, &wait_us);
+        if (frames) {
+            DBG_INFO("Video C2P: %lu frames, %lu.%02lu ms C2P and %lu.%02lu ms waiting for the bitmap per frame",
+                     frames,
+                     c2p_us / frames / 1000,
+                     c2p_us / frames % 1000 / 10,
+                     wait_us / frames / 1000,
+                     wait_us / frames % 1000 / 10);
+        }
+        /* The screen page gets the last frame, as without the video C2P. */
+        VQAFrameNode* last = amiga_movie_vqa->VQABuf->Flipper.CurFrame;
+        if (last && last->Image) {
+            int w = amiga_movie_vqa->Header.ImageWidth;
+            int pitch = SysMemPage.Get_Width() + SysMemPage.Get_XAdd() + SysMemPage.Get_Pitch();
+            for (int y = 0; y < amiga_movie_rows; y++) {
+                memcpy((unsigned char*)SysMemPage.Get_Offset() + (amiga_movie_y + y) * pitch, last->Image + y * w, w);
+            }
+        }
+        Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL, Settings.Video.InterpolationMode);
+        Amiga_Video_End();
+    }
+}
+
+bool Amiga_Movie_Available(char const* name)
+{
+    if (name == NULL || name[0] == 0 || !stricmp(name, "x") || Get_Resolution_Factor() != 0) {
+        return false;
+    }
+    char fullname[_MAX_FNAME + _MAX_EXT];
+    _makepath(fullname, NULL, NULL, name, ".VQA");
+    return CCFileClass(fullname).Is_Available();
+}
+#endif
+
 void Play_Movie(char const* name, ThemeType theme, bool clrscrn)
 {
 #if REMASTER_BUILD
@@ -2241,6 +2330,28 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn)
     if (GameToPlay != GAME_NORMAL) {
         return;
     }
+
+#ifdef __amigaos__
+    /*
+    ** Amiga: the DOS videos (320x200, shown 1:1). A video that is not in
+    ** disk1/movies.mix or disk2/movies.mix is skipped (VQA_Open fails).
+    */
+    if (!Amiga_Movie_Available(name)) {
+        return;
+    }
+    /* Test starts (AMIGA_START) skip the videos unless AMIGA_VIDEO=1. */
+    if (getenv("AMIGA_START") && !getenv("AMIGA_VIDEO")) {
+        return;
+    }
+    /*
+    ** The loading box hides the game's frames (the logo plays during startup): take it
+    ** away. The next loading step shows it again.
+    */
+    Amiga_Screen_Loading(-1, NULL);
+    /* The 320x200 picture centred in the 256 rows, as the menus. */
+    int amiga_view_rows = Amiga_Screen_View_H();
+    AMIGA_GAME_VIEW(false);
+#endif
 
     if (InterpolationTable)
         memset(&InterpolationTable->PaletteInterpolationTable[0][0], 0, 65536);
@@ -2333,7 +2444,25 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn)
                 // Set_Palette(BlackPalette);
                 SysMemPage.Clear();
                 InMovie = true;
+#ifdef __amigaos__
+                unsigned long amiga_t0 = Amiga_Timer_Us();
+                Amiga_Movie_Begin(vqa);
+#endif
                 VQA_Play(vqa, VQAMODE_RUN);
+#ifdef __amigaos__
+                Amiga_Movie_End();
+                {
+                    VQAStatistics st;
+                    VQA_GetStats(vqa, &st);
+                    DBG_INFO("Video %s: %d frames, %d drawn, %d skipped, %lu ms%s",
+                             fullname,
+                             vqa->Header.Frames,
+                             (int)st.FramesDrawn,
+                             (int)st.FramesSkipped,
+                             (Amiga_Timer_Us() - amiga_t0) / 1000,
+                             (AnimControl.OptionFlags & VQAOPTF_AUDIO) ? "" : " (no sound)");
+                }
+#endif
                 VQA_Close(vqa);
                 // Resume_Audio_Thread();
                 InMovie = false;
@@ -2368,6 +2497,9 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn)
         }
         Show_Mouse();
     }
+#ifdef __amigaos__
+    Amiga_Screen_Set_View(amiga_view_rows > 200 ? 0 : 200);
+#endif
 #endif
 }
 
@@ -3036,8 +3168,19 @@ int VQ_Call_Back(unsigned char*, int)
 
     Check_VQ_Palette_Set();
 
-    Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL, Settings.Video.InterpolationMode);
-    Frame_Limiter();
+#ifdef __amigaos__
+    if (Amiga_Video_Active()) {
+        /* The queued, decoded picture to the hidden bitmap, shown at the next vertical blank. */
+        Amiga_Video_Frame(amiga_movie_vqa->VQABuf->Flipper.CurFrame->Image,
+                          amiga_movie_vqa->Header.ImageWidth,
+                          amiga_movie_y,
+                          amiga_movie_rows);
+    } else
+#endif
+    {
+        Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL, Settings.Video.InterpolationMode);
+        Frame_Limiter();
+    }
 
     if ((BreakoutAllowed || Debug_Flag) && key == KN_ESC) {
         Keyboard->Clear();

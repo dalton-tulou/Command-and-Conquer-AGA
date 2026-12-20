@@ -104,6 +104,9 @@ typedef struct _VQAFrameNode
     int PtrOffset;
     int PalOffset;
     int PaletteSize;
+#ifdef __amigaos__
+    uint8_t* Image; /* the decoded picture (header size), decoded when loaded */
+#endif
 } VQAFrameNode;
 
 typedef struct _VQAFlipper

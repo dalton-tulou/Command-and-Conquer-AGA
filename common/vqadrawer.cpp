@@ -18,6 +18,36 @@
 #include "vqaloader.h"
 #include "vqapalette.h"
 #include <string.h>
+#ifdef __amigaos__
+#include "debugstring.h"
+
+/*
+** Amiga: every run of skipped frames goes to debug.log (frames, and how late the picture
+** was in 1/60 s), to see on the real machine where a video falls behind its sound.
+*/
+static void Log_Skipped(int first, int count, int desired, unsigned curtime)
+{
+    if (count > 0) {
+        DBG_INFO("Video: skipped %d frame%s (%d-%d), wanted frame %d at %u/60 s",
+                 count,
+                 count == 1 ? "" : "s",
+                 first,
+                 first + count - 1,
+                 desired,
+                 curtime);
+    }
+}
+#define LOG_SKIPPED() Log_Skipped(skip_first, skip_count, desiredframe, curtime)
+#define NOTE_SKIPPED(frame)                                                                                            \
+    do {                                                                                                               \
+        if (skip_count++ == 0) {                                                                                       \
+            skip_first = (frame);                                                                                      \
+        }                                                                                                              \
+    } while (0)
+#else
+#define LOG_SKIPPED()
+#define NOTE_SKIPPED(frame)
+#endif
 
 int VQA_DrawFrame_Buffer(VQAHandle* handle)
 {
@@ -53,12 +83,25 @@ int VQA_DrawFrame_Buffer(VQAHandle* handle)
         vqabuf->Drawer.Flags &= ~1;
     }
 
-    vqabuf->UnVQ(curframe->Codebook->Buffer,
-                 curframe->Pointers,
-                 vqabuf->Drawer.ScreenOffset + vqabuf->Drawer.ImageBuf,
-                 vqabuf->Drawer.BlocksPerRow,
-                 vqabuf->Drawer.NumRows,
-                 vqabuf->Drawer.ImageWidth);
+#ifdef __amigaos__
+    if (curframe->Image) {
+        /* Decoded when loaded: the direct callback takes it as it is, otherwise it is copied. */
+        if (!vqabuf->Drawer.Direct) {
+            int w = handle->Header.ImageWidth;
+            for (int y = 0; y < handle->Header.ImageHeight; y++) {
+                memcpy(vqabuf->Drawer.ImageBuf + vqabuf->Drawer.ScreenOffset + y * vqabuf->Drawer.ImageWidth,
+                       curframe->Image + y * w,
+                       w);
+            }
+        }
+    } else
+#endif
+        vqabuf->UnVQ(curframe->Codebook->Buffer,
+                     curframe->Pointers,
+                     vqabuf->Drawer.ScreenOffset + vqabuf->Drawer.ImageBuf,
+                     vqabuf->Drawer.BlocksPerRow,
+                     vqabuf->Drawer.NumRows,
+                     vqabuf->Drawer.ImageWidth);
 
     vqabuf->Drawer.LastFrameNum = curframe->FrameNum;
     vqabuf->Flipper.CurFrame = curframe;
@@ -278,8 +321,12 @@ int VQA_SelectFrame(VQAHandle* handle)
             result = VQAERR_NONE;
 
         } else {
+#ifdef __amigaos__
+            int skip_first = 0, skip_count = 0;
+#endif
             while (true) {
                 if (!(curframe->Flags & 1)) {
+                    LOG_SKIPPED();
                     return VQAERR_NOBUFFER;
                 }
 
@@ -304,11 +351,13 @@ int VQA_SelectFrame(VQAHandle* handle)
                     config->DrawerCallback(nullptr, curframe->FrameNum);
                 }
 
+                NOTE_SKIPPED(curframe->FrameNum);
                 curframe->Flags = 0;
                 curframe = curframe->Next;
                 vqabuf->Drawer.CurFrame = curframe;
                 ++vqabuf->Drawer.NumSkipped;
             }
+            LOG_SKIPPED();
 
             vqabuf->Drawer.LastFrame = curframe->FrameNum;
             vqabuf->Drawer.LastTime = curtime;
@@ -343,3 +392,42 @@ void VQA_PrepareFrame(VQAData* vqabuf)
         curframe->Flags &= ~0x10;
     }
 }
+
+#ifdef __amigaos__
+#include "amiga_screen.h"
+
+static unsigned long decode_frames, decode_us;
+
+/*
+** Called by the loader as soon as a frame is read: the queue (NumFrameBufs) then holds
+** decoded pictures, so a frame that is slow to decode is absorbed like a slow disk read.
+** Unpacks the codebook and pointers in place (the drawer's VQA_PrepareFrame then finds
+** them done; it still does the palette) and runs UnVQ into the node's Image. 4x2 and 4x4
+** blocks write every pixel, so no earlier picture is needed.
+*/
+void VQA_DecodeFrame(VQAData* vqabuf, VQAFrameNode* frame, int width, int height, int blockw, int blockh)
+{
+    unsigned long t0 = Amiga_Timer_Us();
+    VQACBNode* codebook = frame->Codebook;
+
+    if (codebook->Flags & 0x02) {
+        LCW_Uncompress(&codebook->Buffer[codebook->CBOffset], codebook->Buffer, vqabuf->MaxCBSize);
+        codebook->Flags &= ~0x02;
+    }
+    if (frame->Flags & 0x10) {
+        LCW_Uncompress(&frame->Pointers[frame->PtrOffset], frame->Pointers, vqabuf->MaxPtrSize);
+        frame->Flags &= ~0x10;
+    }
+    (blockh == 2 ? UnVQ_4x2 : UnVQ_4x4)(
+        codebook->Buffer, frame->Pointers, frame->Image, width / blockw, height / blockh, width);
+    decode_us += Amiga_Timer_Us() - t0;
+    decode_frames++;
+}
+
+void VQA_DecodeStats(unsigned long* frames, unsigned long* us)
+{
+    *frames = decode_frames;
+    *us = decode_us;
+    decode_frames = decode_us = 0;
+}
+#endif
