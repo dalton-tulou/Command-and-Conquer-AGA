@@ -1,3 +1,21 @@
+; From Mikael Kalms' C2P collection, https://github.com/Kalmalyzer/kalms-c2p
+; (special/c2p_rect.s, commit d8ecf79), public domain.
+; Changed for vanillatd: callable from C (m68k-amigaos-gcc, arguments on the
+; stack, d0/d1/a0/a1 scratch) as
+;
+;   void c2p_rect(const void* chunky, void* bitplanes, long x, long y,
+;                 long width, long height, long chunky_rowmod,
+;                 long bpl_rowmod, long bplsize);
+;
+; The arguments are loaded into the registers documented below. chunky and
+; bitplanes are the top-left corners of the whole chunky buffer and of
+; bitplane 0: the routine adds x and y itself. Bitplanes must be contiguous,
+; bplsize bytes apart.
+
+	XDEF	c2p_rect
+	XDEF	_c2p_rect
+_c2p_rect	equ	c2p_rect
+
 
 ; C2P a rectangular area between equally-sized chunkybuffer and
 ; destination bitplanes
@@ -34,6 +52,9 @@ c2p_stacksize	rs.b	0
 
 c2p_rect
 	movem.l	d2-d7/a2-a6,-(sp)
+	move.l	4+11*4(sp),a0		; vanillatd: stack arguments
+	move.l	8+11*4(sp),a1
+	movem.l	12+11*4(sp),d0-d6
 	subq.l	#c2p_stacksize,sp
 	move.w	d1,d7
 	andi.l	#$ffff,d0

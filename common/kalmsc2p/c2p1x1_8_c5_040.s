@@ -1,3 +1,17 @@
+; From Mikael Kalms' C2P collection, https://github.com/Kalmalyzer/kalms-c2p
+; (normal/c2p1x1_8_c5_040.s, commit d8ecf79), public domain.
+; Changed for vanillatd: callable from C (m68k-amigaos-gcc, arguments on the
+; stack, d0/d1/a0/a1 scratch) as
+;
+;   void c2p1x1_8_c5_040_init(long chunkyx, long chunkyy, long scroffsy,
+;                             long bplsize);
+;   void c2p1x1_8_c5_040(const void* chunky, void* bitplanes);
+;
+; Used for the videos (amiga_screen.c, Amiga_Video_Frame): a band of whole
+; 320-pixel rows, chunkyy rows from chunky, written scroffsy rows down from
+; the top of bitplane 0. Bitplane rows are chunkyx / 8 bytes, planes bplsize
+; bytes apart.
+
 ;
 ;
 ; Date: 2000-04-11			Mikael Kalms (Scout/C-Lous & more)
@@ -44,6 +58,12 @@
 	XDEF	c2p1x1_8_c5_040_init
 _c2p1x1_8_c5_040_init
 c2p1x1_8_c5_040_init
+	movem.l	d2-d7,-(sp)		; vanillatd: stack arguments
+	movem.l	4+6*4(sp),d0-d1/d3/d5	; chunkyx, chunkyy, scroffsy, bplsize
+	bsr.s	.init
+	movem.l	(sp)+,d2-d7
+	rts
+.init
 	move.l	d3,-(sp)
 	mulu.w	d0,d3
 	lsr.l	#3,d3
@@ -78,6 +98,8 @@ c2p1x1_8_c5_040_init
 	XDEF	c2p1x1_8_c5_040
 _c2p1x1_8_c5_040
 c2p1x1_8_c5_040
+	move.l	4(sp),a0		; vanillatd: stack arguments
+	move.l	8(sp),a1
 	movem.l	d2-d7/a2-a6,-(sp)
 
 	add.l	c2p1x1_8_c5_040_delta0(pc),a1
