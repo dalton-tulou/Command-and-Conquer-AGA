@@ -179,10 +179,11 @@ export const gameIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)
 export const logoIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-logo-200x100-v3.png");
 
 /**
- * The icon shipped with the game: PAL by default, NTSC as the commented-out choice. The
- * picture is png (gameIconPng by default) if it exists.
+ * The icon shipped with the game: the tool type DISPLAY=PAL by default (or NTSC), the other
+ * mode as the commented-out choice. The picture is png (gameIconPng by default) if it exists.
  */
-export function gameIcon(png = gameIconPng): Buffer {
+export function gameIcon(png = gameIconPng, display: "PAL" | "NTSC" = "PAL"): Buffer {
   const picture = fs.existsSync(png) ? iconPictureFromPng(png) : undefined;
-  return amigaIcon({ type: "tool", picture, toolTypes: ["DISPLAY=PAL", "(DISPLAY=NTSC)"] });
+  const other = display === "PAL" ? "NTSC" : "PAL";
+  return amigaIcon({ type: "tool", picture, toolTypes: [`DISPLAY=${display}`, `(DISPLAY=${other})`] });
 }

@@ -99,7 +99,19 @@
       <small>Also the intro, the briefings and the cut scenes from both discs.</small></label>
   </div>
 
-  <h2>3. Make the archive</h2>
+  <h2>3. Choose the display</h2>
+  <div class="choice">
+    <label><input type="radio" name="display" id="pal" checked>
+      <b>PAL</b><span class="size">320×256, 50 Hz</span>
+      <small>The map gets a little more room than on the PC. For most European Amigas and monitors.</small></label>
+    <label><input type="radio" name="display" id="ntsc">
+      <b>NTSC</b><span class="size">320×200, 60 Hz</span>
+      <small>The picture of the PC original.</small></label>
+  </div>
+  <p class="lead">This goes in the icon (the tool type <code>DISPLAY</code>), and can be changed
+    later in the icon's Information on Workbench.</p>
+
+  <h2>4. Make the archive</h2>
   <div class="actions">
     <button id="make" disabled>Make conquer.lha</button>
     <a id="download" hidden></a>

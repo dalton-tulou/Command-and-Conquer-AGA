@@ -1,7 +1,8 @@
 /*
  * The installer page: reads the two DOS discs (ISO images, or archives such as RAR that hold
  * them), checks the files against the list in build.json and writes conquer.lha: the game
- * (base.lha, made by tools/src/pages.ts) followed by CONQUER.INI and the MIX files, stored.
+ * (base.lha, made by tools/src/pages.ts) followed by its icon (icon-pal.info or
+ * icon-ntsc.info, for the chosen display mode), CONQUER.INI and the MIX files, stored.
  * Nothing leaves the browser.
  */
 import { isIso, readIso } from "./iso.js";
@@ -160,6 +161,7 @@ async function save(handle, parts, size) {
 
 async function makeArchive() {
   const videos = $("videos").checked;
+  const display = $("ntsc").checked ? "ntsc" : "pal";
   /*
    * Where the browser can write a file (Chrome, Edge), it is chosen first and written piece
    * by piece; elsewhere the archive is a Blob to download, which is fine for the sizes here.
@@ -179,10 +181,16 @@ async function makeArchive() {
   try {
     const base = new Uint8Array(await fetch("base.lha").then((r) => r.arrayBuffer()));
     if (base[base.length - 1] !== 0) throw new Error("base.lha is damaged.");
+    const icon = await fetch(`icon-${display}.info`).then((r) => r.blob());
 
     const ini = ["[Paths]", "DataPath=PROGDIR:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "",
       "[Intro]", `PlayIntro=${videos ? "yes" : "no"}`, ""].join("\n");
-    const entries = [["CONQUER/CONQUER.INI", { blob: new Blob([ini]), time: new Date() }], ...contents(videos)];
+    const now = new Date();
+    const entries = [
+      ["CONQUER/CONQUER.info", { blob: icon, time: now }],
+      ["CONQUER/CONQUER.INI", { blob: new Blob([ini]), time: now }],
+      ...contents(videos),
+    ];
 
     const total = entries.reduce((n, [, f]) => n + f.blob.size, 0);
     let done = 0;
@@ -266,5 +274,5 @@ document.addEventListener("drop", (e) => {
   addFiles([...e.dataTransfer.files]);
 });
 $("make").addEventListener("click", makeArchive);
-for (const id of ["minimal", "videos"]) $(id).addEventListener("change", () => { $("download").hidden = true; });
+for (const id of ["minimal", "videos", "pal", "ntsc"]) $(id).addEventListener("change", () => { $("download").hidden = true; });
 render();

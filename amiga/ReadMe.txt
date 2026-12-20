@@ -127,5 +127,9 @@ The game writes a log, debug.log, in its drawer. Please include it when
 you report a problem, together with the version: it is shown at the bottom
 right of the main menu, and in a Shell "Version CONQUER" prints it.
 
-The source code is licensed under the GNU GPL version 3. Command & Conquer
-and the game data belong to Electronic Arts.
+The source code is licensed under the GNU GPL version 3. You find it, and
+can report problems, at:
+
+  https://github.com/dalton-tulou/Command-and-Conquer-AGA
+
+Command & Conquer and the game data belong to Electronic Arts.

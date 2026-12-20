@@ -2,10 +2,13 @@
  * Builds the installer page for GitHub Pages in build-m68k/pages: web/install with
  * libarchive.js, and
  *
- *   base.lha    CONQUER/CONQUER (the game, stripped), CONQUER/CONQUER.info (the logo
- *               from the title screen, ref/icon/conquer-logo-200x100-v3.png) and
- *               CONQUER/ReadMe.txt, compressed with lha; the page adds CONQUER.INI and the
- *               MIX files from the player's discs after them
+ *   base.lha    CONQUER/CONQUER (the game, stripped) and CONQUER/ReadMe.txt, compressed
+ *               with lha; the page adds CONQUER.info, CONQUER.INI and the MIX files from
+ *               the player's discs after them
+ *   icon-pal.info, icon-ntsc.info
+ *               the game's icon (the logo from the title screen,
+ *               ref/icon/conquer-logo-200x100-v3.png) with the tool type DISPLAY=PAL or
+ *               DISPLAY=NTSC, as the player chooses on the page
  *   build.json  the version, and the discs' files with size and SHA-256 from
  *               amiga/ORIGINAL-FILES.md, so the page can check them
  *
@@ -59,9 +62,11 @@ const stage = fs.mkdtempSync(path.join(os.tmpdir(), "cnc-pages-"));
 fs.mkdirSync(path.join(stage, "CONQUER"));
 execFileSync(strip, ["-o", path.join(stage, "CONQUER/CONQUER"), exe]);
 fs.chmodSync(path.join(stage, "CONQUER/CONQUER"), 0o755);
-fs.writeFileSync(path.join(stage, "CONQUER/CONQUER.info"), gameIcon(logoIconPng));
+/* The icon goes in by the page, with the display mode the player chose. */
+fs.writeFileSync(path.join(out, "icon-pal.info"), gameIcon(logoIconPng, "PAL"));
+fs.writeFileSync(path.join(out, "icon-ntsc.info"), gameIcon(logoIconPng, "NTSC"));
 fs.copyFileSync(path.join(repo, "amiga/ReadMe.txt"), path.join(stage, "CONQUER/ReadMe.txt"));
-execFileSync("lha", ["-c2q", path.join(out, "base.lha"), "CONQUER/CONQUER", "CONQUER/CONQUER.info", "CONQUER/ReadMe.txt"], { cwd: stage });
+execFileSync("lha", ["-c2q", path.join(out, "base.lha"), "CONQUER/CONQUER", "CONQUER/ReadMe.txt"], { cwd: stage });
 fs.rmSync(stage, { recursive: true });
 
 /* The discs' files, from the DOS sections of amiga/ORIGINAL-FILES.md. */
@@ -94,7 +99,7 @@ const info = {
   version,
   date: new Date().toISOString().slice(0, 10),
   commit: git("rev-parse", "--short", "HEAD") + (git("status", "--porcelain", "--untracked-files=no") ? "+" : ""),
-  baseSize: fs.statSync(path.join(out, "base.lha")).size,
+  baseSize: fs.statSync(path.join(out, "base.lha")).size + fs.statSync(path.join(out, "icon-pal.info")).size,
   discs,
 };
 fs.writeFileSync(path.join(out, "build.json"), JSON.stringify(info, null, 1) + "\n");

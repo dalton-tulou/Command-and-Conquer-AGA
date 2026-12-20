@@ -205,7 +205,7 @@ AmigaOS 3.x and about 32 MB of fast RAM.
 ### The installer page (GitHub Pages)
 
 `web/install/` is a page where players drop the two DOS discs (ISO images, or RAR, ZIP or 7-Zip
-archives holding them), choose "Minimal" or "With the videos" and get `conquer.lha`: the same
+archives holding them), choose "Minimal" or "With the videos" and PAL or NTSC, and get `conquer.lha`: the same
 drawer as `amiga-package.ts` makes. Everything runs in the browser and nothing is uploaded.
 
 ```bash
@@ -213,9 +213,10 @@ cd tools && npx tsx src/pages.ts
 ```
 
 builds the page in `build-m68k/pages`: the page, libarchive.js (RAR, ZIP and 7-Zip, from
-`tools/node_modules`), `base.lha` (the stripped game, its icon with the logo from the title screen,
-`ref/icon/conquer-logo-200x100-v3.png` from `logo-icon.ts`, and `ReadMe.txt`, compressed with
-`lha`, which must be installed) and `build.json` (the version, and the size and SHA-256 of every
+`tools/node_modules`), `base.lha` (the stripped game and `ReadMe.txt`, compressed with `lha`, which must be
+installed), the game's icon in two versions, `icon-pal.info` and `icon-ntsc.info` (the logo
+from the title screen, `ref/icon/conquer-logo-200x100-v3.png` from `logo-icon.ts`, with the tool
+type `DISPLAY=PAL` or `DISPLAY=NTSC`), and `build.json` (the version, and the size and SHA-256 of every
 disc file, read from `amiga/ORIGINAL-FILES.md`). To look at it, run the preview configuration
 `installer` or `node tools/serve.mjs build-m68k/pages`. `--publish` also commits the page to the
 branch `gh-pages`; pushing it and turning on Pages for that branch is done by hand.
@@ -230,8 +231,8 @@ On the page:
   size or hash is marked as not the known v1.22 file, but can still be used.
 - `lha.js` writes level-2 headers and stores the MIX files without compression (`-lh0-`): they
   hardly shrink, and the archive can refer to the dropped files instead of copying them. The
-  game's own files come first, as they are in `base.lha`, then `CONQUER.INI` (`PlayIntro=yes`
-  with the videos) and the MIX files.
+  game's own files come first, as they are in `base.lha`, then `CONQUER.info` for the chosen
+  display mode, `CONQUER.INI` (`PlayIntro=yes` with the videos) and the MIX files.
 - Where the browser has `showSaveFilePicker` (Chrome, Edge) the file is chosen first and
   written in 16 MB pieces; elsewhere the archive is a Blob that is downloaded.
 
