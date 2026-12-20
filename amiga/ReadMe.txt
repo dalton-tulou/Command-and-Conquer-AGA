@@ -89,7 +89,8 @@ Double-click the CONQUER icon, or type in a Shell:
   CONQUER
 
 By default the game runs in PAL, 320x256, which gives the map a little more
-room than the DOS version. For the original NTSC picture (320x200, 60 Hz)
+room than the DOS version, and the sidebar six rows of build icons instead of
+four. For the original NTSC picture (320x200, 60 Hz)
 type:
 
   CONQUER NTSC

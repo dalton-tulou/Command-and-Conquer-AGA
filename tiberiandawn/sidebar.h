@@ -217,7 +217,7 @@ public:
             OBJECT_WIDTH = 32,         // Pixel width of each buildable object.
             STRIP_WIDTH = 35,          // Width of strip (not counting border lines).
 #ifdef AMIGA_PROTO
-            MAX_VISIBLE = 6, // PAL 320x256 leaves room for two more rows.
+            MAX_VISIBLE = 6, // Room for: PAL 320x256 has two more rows (see Visible_Rows).
 #else
             MAX_VISIBLE = 4, // Number of object slots visible at any one time.
 #endif
@@ -238,6 +238,12 @@ public:
             // BUTTON_SPACING_OFFSET = 0, // spacing info for buttons
 
         };
+
+        /*
+        **	The rows of icons shown. On the Amiga PAL (320x256) has room for MAX_VISIBLE,
+        **	NTSC (320x200) for the original four, with the scroll buttons below them.
+        */
+        static int Visible_Rows(void);
 
         /*
         **	This is the coordinate of the upper left corner that this side strip
