@@ -3216,11 +3216,10 @@ static void Queue_Playback(void)
  *=========================================================================*/
 static void Compute_Game_CRC(void)
 {
-    int i, j;
+    int i;
     InfantryClass* infp;
     UnitClass* unitp;
     BuildingClass* bldgp;
-    ObjectClass* objp;
 
     GameCRC = 0;
 
@@ -3250,27 +3249,13 @@ static void Compute_Game_CRC(void)
     }
 
     //------------------------------------------------------------------------
-    //	Map Layers
+    //	A random #. As in the original game (DOS C&C checks it against ours):
+    // the layers are not part of the CRC, and the random number is rand()'s.
     //------------------------------------------------------------------------
-    for (i = 0; i < LAYER_COUNT; i++) {
-        for (j = 0; j < Map.Layer[i].Count(); j++) {
-            objp = Map.Layer[i][j];
-            Add_CRC(&GameCRC, (int)objp->Coord + (int)objp->What_Am_I());
-        }
+    Add_CRC(&GameCRC, DOS_Rand());
+    if (DosRandTrace && Frame < 40) {
+        DBG_INFO("rand: frame %d CRC %08x", (int)Frame, (unsigned)GameCRC);
     }
-
-    //------------------------------------------------------------------------
-    //	Logic Layers
-    //------------------------------------------------------------------------
-    for (i = 0; i < Logic.Count(); i++) {
-        objp = Logic[i];
-        Add_CRC(&GameCRC, (int)objp->Coord + (int)objp->What_Am_I());
-    }
-
-    //------------------------------------------------------------------------
-    //	A random #
-    //------------------------------------------------------------------------
-    Add_CRC(&GameCRC, Scen.RandomNumber.Seed);
 
 } /* end of Compute_Game_CRC */
 

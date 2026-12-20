@@ -186,6 +186,35 @@ void Set_Scenario_Name(char* buf, int scenario, ScenarioPlayerType player, Scena
 
 extern void GlyphX_Assign_Houses(void); // ST - 6/25/2019 11:08AM
 
+/*
+** The scenario CRC that multiplayer games compare at the start, as the original games
+** make it: Add_CRC over the INI file's raw text, up to its first NUL (the map's cells
+** are added later by Read_Binary). DOS C&C checks it against ours over the null modem.
+*/
+static uint32_t Scenario_Text_CRC(CCFileClass& file)
+{
+    uint32_t crc = 0;
+    long size = file.Size();
+    if (size <= 0) {
+        return crc;
+    }
+    unsigned char* text = new unsigned char[size];
+    bool opened = file.Is_Open();
+    if (!opened) {
+        file.Open(READ);
+    }
+    file.Seek(0, SEEK_SET);
+    long got = file.Read(text, size);
+    if (!opened) {
+        file.Close();
+    }
+    for (long i = 0; i < got && text[i] != '\0'; i++) {
+        Add_CRC(&crc, text[i]);
+    }
+    delete[] text;
+    return crc;
+}
+
 /***********************************************************************************************
  * Read_Scenario_Ini -- Read specified scenario INI file.                                      *
  *                                                                                             *
@@ -209,10 +238,8 @@ bool Read_Scenario_Ini(char* root, bool fresh)
 {
     char fname[_MAX_FNAME + _MAX_EXT]; // full INI filename
     char buf[128];                     // Working string staging buffer.
-#ifndef USE_RA_AI
     int rndmax;
     int rndmin;
-#endif // USE_RA_AI
     int len;
     unsigned char val;
 
@@ -280,7 +307,7 @@ bool Read_Scenario_Ini(char* root, bool fresh)
     /*
     ** Init the Scenario CRC value
     */
-    ScenarioCRC = ini.Get_Unique_ID();
+    ScenarioCRC = Scenario_Text_CRC(file);
 
     /*
     **	Fetch the appropriate movie names from the INI file.
@@ -580,8 +607,8 @@ bool Read_Scenario_Ini(char* root, bool fresh)
             /*
             ** If Ghosts are on, set up their houses for blitzing the humans
             */
-#ifndef USE_RA_AI
-            MPlayerBlitz = IRandom(0, 1); // 1 = computer will blitz
+        if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
+            MPlayerBlitz = DOS_IRandom(0, 1); // 1 = computer will blitz
 
             if (MPlayerBlitz) {
                 if (MPlayerBases) {
@@ -596,13 +623,13 @@ bool Read_Scenario_Ini(char* root, bool fresh)
                     HousesType house = (HousesType)(i + (int)HOUSE_MULTI1);
                     HouseClass* housep = HouseClass::As_Pointer(house);
                     if (housep) { // Added. ST - 6/25/2019 11:37AM
-                        housep->BlitzTime = IRandom(rndmin, rndmax);
+                        housep->BlitzTime = DOS_IRandom(rndmin, rndmax);
                     }
                 }
             }
-#else  // USE_RA_AI
+        } else {
             MPlayerBlitz = 0;
-#endif // USE_RA_AI
+        }
         }
 
         /*
@@ -680,6 +707,8 @@ bool Read_Scenario_Ini_File(char* scenario_file_name, char* bin_file_name, const
     ScenarioInit++;
 
     char buf[128];
+    int rndmax;
+    int rndmin;
     int len;
     unsigned char val;
 
@@ -700,7 +729,7 @@ bool Read_Scenario_Ini_File(char* scenario_file_name, char* bin_file_name, const
     /*
     ** Init the Scenario CRC value
     */
-    ScenarioCRC = ini.Get_Unique_ID();
+    ScenarioCRC = Scenario_Text_CRC(file);
 
     /*
     **	Fetch the appropriate movie names from the INI file.
@@ -913,8 +942,8 @@ bool Read_Scenario_Ini_File(char* scenario_file_name, char* bin_file_name, const
             /*
             ** If Ghosts are on, set up their houses for blitzing the humans
             */
-#ifndef USE_RA_AI
-            MPlayerBlitz = IRandom(0, 1); // 1 = computer will blitz
+        if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
+            MPlayerBlitz = DOS_IRandom(0, 1); // 1 = computer will blitz
 
             if (MPlayerBlitz) {
                 if (MPlayerBases) {
@@ -929,13 +958,13 @@ bool Read_Scenario_Ini_File(char* scenario_file_name, char* bin_file_name, const
                     HousesType house = (HousesType)(i + (int)HOUSE_MULTI1);
                     HouseClass* housep = HouseClass::As_Pointer(house);
                     if (housep) { // Added. ST - 6/25/2019 11:37AM
-                        housep->BlitzTime = IRandom(rndmin, rndmax);
+                        housep->BlitzTime = DOS_IRandom(rndmin, rndmax);
                     }
                 }
             }
-#else  // USE_RA_AI
+        } else {
             MPlayerBlitz = 0;
-#endif // USE_RA_AI
+        }
         }
 
         /*
@@ -990,10 +1019,6 @@ bool Read_Scenario_Ini_File(char* scenario_file_name, char* bin_file_name, const
 bool Read_Movies_From_Scenario_Ini(char* root, bool fresh)
 {
     char fname[_MAX_FNAME + _MAX_EXT]; // full INI filename
-#ifndef USE_RA_AI
-    int rndmax;
-    int rndmin;
-#endif // USE_RA_AI
     int len;
     unsigned char val;
 
@@ -1060,7 +1085,7 @@ bool Read_Movies_From_Scenario_Ini(char* root, bool fresh)
     /*
     ** Init the Scenario CRC value
     */
-    ScenarioCRC = ini.Get_Unique_ID();
+    ScenarioCRC = Scenario_Text_CRC(file);
 
     /*
     **	Fetch the appropriate movie names from the INI file.
@@ -1190,6 +1215,7 @@ static void Assign_Houses(void)
     bool color_used[16]; // true = this color is in use. We have more than 6 color options now, so bumped this to 16. ST
                          // - 6/19/2019 5:18PM
     int i;
+    int j;
     PlayerColorType color;
     HousesType house2;
     HouseClass* housep2;
@@ -1211,7 +1237,12 @@ static void Assign_Houses(void)
         /*
         **	If this house was already selected, decrement 'i' & keep looping.
         */
-        if (house_used[i]) {
+        /*
+        **	As the original games do (DOS C&C draws them the same way, so a null-modem
+        **	game with it must too): pick a random house, again if it is taken.
+        */
+        j = Random_Pick(0, MPlayerMax - 1);
+        if (house_used[j]) {
             i--;
             continue;
         }
@@ -1220,7 +1251,7 @@ static void Assign_Houses(void)
         **	Set the house, preferred house (GDI/NOD), color, and actual house;
         **	get a pointer to the house instance
         */
-        house = (HousesType)(i + (int)HOUSE_MULTI1);
+        house = (HousesType)(j + (int)HOUSE_MULTI1);
         pref_house = MPlayerID_To_HousesType(MPlayerID[i]);
         color = MPlayerID_To_ColorIndex(MPlayerID[i]);
         housep = HouseClass::As_Pointer(house);
@@ -1229,7 +1260,7 @@ static void Assign_Houses(void)
         /*
         **	Mark this house & color as used
         */
-        house_used[i] = true;
+        house_used[j] = true;
         color_used[color] = true;
 
         /*
@@ -1253,8 +1284,31 @@ static void Assign_Houses(void)
     /*
     **	For all houses not assigned to a player, set them up for computer use
     */
-    for (i = MPlayerCount; i < MPlayerCount + MPlayerGhosts; i++) {
+    /*
+    ** DOS C&C (as EA's source) goes through every free house up to MPlayerMax and draws a
+    ** side and a free colour for each, with or without computer players; without them it
+    ** removes those houses again (Remove_AI_Players). A null-modem game must draw the same
+    ** random numbers (amiga/NULLMODEM.md); the houses are cleared below as before.
+    */
+    int first_free = MPlayerCount;
+    int last_free = MPlayerCount + MPlayerGhosts;
+    if (GameToPlay == GAME_NULL_MODEM) {
+        first_free = 0;
+        last_free = MPlayerMax;
+    }
+    for (i = first_free; i < last_free; i++) {
         if (house_used[i] == false) {
+            if (GameToPlay == GAME_NULL_MODEM && !MPlayerGhosts) {
+                Random_Pick(0, 1);
+                for (;;) {
+                    color = Random_Pick(REMAP_FIRST, REMAP_LAST);
+                    if (color_used[color] == false) {
+                        break;
+                    }
+                }
+                color_used[color] = true;
+                continue;
+            }
 
             /*
             **	Set the house, preferred house (GDI/NOD), and color; get a pointer
@@ -1545,7 +1599,12 @@ static void Create_Units(void)
     Now sort the 'waypts' array
     ........................................................................*/
 #ifndef USE_GLYPHX_START_LOCATIONS
-    Sort_Cells(waypts, num_waypts, sorted_waypts);
+    Sync_Test_Before_Units();
+    if (Sync_Test_Sort()) {
+        Sort_Cells(waypts, num_waypts, sorted_waypts);
+    } else {
+        memcpy(sorted_waypts, waypts, sizeof(waypts));
+    }
 #endif
 
     /*------------------------------------------------------------------------
@@ -1553,7 +1612,8 @@ static void Create_Units(void)
     ON, are treated as though bases are OFF (since we have no base-building
     AI logic.)
     ------------------------------------------------------------------------*/
-    for (h = HOUSE_MULTI1; h < (HOUSE_MULTI1 + MPlayerMax); h++) {
+    for (int hi = 0; hi < MPlayerMax; hi++) {
+        h = (HousesType)(HOUSE_MULTI1 + Sync_Test_House_Order(hi, MPlayerMax));
 
         /*.....................................................................
         Get a pointer to this house; if there is none, go to the next house
@@ -1581,7 +1641,7 @@ static void Create_Units(void)
         .....................................................................*/
         try_count = 0;
         while (true) {
-            j = Random_Pick(0, MPlayerMax - 1);
+            j = Random_Pick(0, Sync_Test_Start_Max(MPlayerMax) - 1);
             if (sorted_waypts[j] != -1) {
                 centroid = sorted_waypts[j];
                 sorted_waypts[j] = -1;
@@ -1617,7 +1677,7 @@ static void Create_Units(void)
             if (hptr->IsHuman) {
                 scaleval = 1;
 
-#ifndef USE_RA_AI // Moved to below. ST - 7/25/2019 11:21AM
+            if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
                 obj = new UnitClass(UNIT_MCV, h);
                 if (!obj->Unlimbo(Cell_Coord(centroid), DIR_N)) {
                     if (!Scan_Place_Object(obj, centroid)) {
@@ -1632,7 +1692,7 @@ static void Create_Units(void)
                         hptr->Flag_Attach((UnitClass*)obj, true);
                     }
                 }
-#endif // USE_RA_AI
+            }
             } else {
 
                 /*..................................................................
@@ -1650,7 +1710,7 @@ static void Create_Units(void)
                 //	scaleval = 1;
                 //}
 
-#ifndef USE_RA_AI // Give the AI an MCV below. ST - 7/25/2019 11:22AM
+            if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
                 if (Special.IsCaptureTheFlag) {
                     obj = new UnitClass(UNIT_MHQ, h);
                     if (!obj->Unlimbo(Cell_Coord(centroid), DIR_N)) {
@@ -1662,10 +1722,10 @@ static void Create_Units(void)
                     hptr->FlagHome = 0; // turn house's flag off
                     hptr->FlagLocation = 0;
                 }
-#endif // USE_RA_AI
+            }
             }
 
-#ifdef USE_RA_AI
+        if (GameToPlay != GAME_NULL_MODEM) { // AI from Red Alert, not in DOS C&C 1.22
             /*
             ** Moved HQ code down here, so the AI player gets one too. ST - 7/25/2019 11:21AM
             */
@@ -1684,7 +1744,7 @@ static void Create_Units(void)
                     hptr->Flag_Attach((UnitClass*)obj, true);
                 }
             }
-#endif // USE_RA_AI
+        }
 
         } else {
 
@@ -1702,12 +1762,12 @@ static void Create_Units(void)
             }
         }
 
-#ifndef USE_RA_AI // This prevents the AI from building vehicles when the RA AI is used in Skirmish. (Tore)
+    if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
         /*---------------------------------------------------------------------
         Set the house's max # units (this is used in the Mission_Timed_Hunt())
         ---------------------------------------------------------------------*/
         hptr->MaxUnit = MPlayerUnitCount * scaleval;
-#endif // USE_RA_AI
+    }
 
         /*---------------------------------------------------------------------
         Create units for this house

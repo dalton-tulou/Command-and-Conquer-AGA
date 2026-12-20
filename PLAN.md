@@ -306,11 +306,6 @@ Only the game itself: campaign and skirmish, with the DOS discs' VQA videos if t
   **Left:** play a video to the end on the A1200 (all so far stopped with Esc), and log the
   video's name also for the side selection's briefing (`intro.cpp`).
 - **Multiplayer** was postponed 2026-12-10 but is not to be forgotten.
-  **Decision 2026-12-19:** play against DOS C&C 1.22 is put on the branch `nullmodem-dos` to
-  return to. The working branch runs Vanilla Conquer's normal game code and null modem works only
-  Amiga against Amiga. The cable, frames and dialogs remain. Sync is tested automatically with two
-  Mac builds over TCP (`tools/nullmodem-test.sh`, see `amiga/NULLMODEM.md` section 5). Left:
-  Amiga against Amiga in FS-UAE and on real hardware.
   **Null modem, first version (2026-12-16):** instead of porting EA's Win32 code (the steps below)
   the game's own IPX network game (`netdlg.cpp`, `IPXManagerClass`) runs over the serial port.
   `SerialInterfaceClass` (`common/amiga_serial.cpp`) replaces the UDP socket: frames with SLIP

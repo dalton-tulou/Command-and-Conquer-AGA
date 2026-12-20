@@ -988,7 +988,7 @@ int FootClass::Mission_Guard_Area(void)
     /*
     **	Ensure units aren't trying to guard cells off the map.
     */
-    if (Target_Legal(NavCom) && Is_Target_Cell(NavCom)) {
+    if (GameToPlay != GAME_NULL_MODEM && Target_Legal(NavCom) && Is_Target_Cell(NavCom)) { // not in DOS C&C
         CELL cell = As_Cell(NavCom);
         int x = Cell_X(cell);
         int y = Cell_Y(cell);
@@ -1018,7 +1018,10 @@ int FootClass::Mission_Guard_Area(void)
         Coord = old;
         if (Target_Legal(TarCom))
             return (1);
-        Random_Animate();
+        /* Not in DOS C&C (GAME.EXE 1.22), whose area guards stand still. */
+        if (GameToPlay != GAME_NULL_MODEM) {
+            Random_Animate();
+        }
     } else {
         Approach_Target();
     }

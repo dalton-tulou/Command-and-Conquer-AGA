@@ -890,7 +890,10 @@ bool Select_Game(bool fade)
     /*
     **	Main menu processing; only do this if we're not in editor mode.
     */
-    if (!Debug_Map) {
+    /* A sync test (synctest.cpp) starts its null-modem game without the menus. */
+    bool synctest = Sync_Test_Setup();
+
+    if (!Debug_Map && !synctest) {
 
         /*
         **	Menu selection processing loop
@@ -1473,7 +1476,7 @@ bool Select_Game(bool fade)
                 break;
             }
         }
-    } else {
+    } else if (!synctest) {
 
         /*
         ** For Debug_Map (editor) mode, if JP option is on, set to load that scenario
@@ -1544,6 +1547,9 @@ bool Select_Game(bool fade)
             return (false);
         }
         CCDebugString("C&C95 - Scenario started OK.\n");
+        if (Sync_Test_Active()) {
+            Sync_Test_Report();
+        }
     }
 
     /*
@@ -2695,6 +2701,8 @@ void Init_Random(void)
     if (PlaybackGame) {
         RandNumb = Seed;
         Scen.RandomNumber = Seed;
+        DOS_Srand(Seed);
+        SimRandIndex = 0;
         return;
     }
 
@@ -2721,4 +2729,7 @@ void Init_Random(void)
     */
     Scen.RandomNumber = Seed;
     RandNumb = Seed;
+    /* The original's: srand(Seed) and the simulation table from its start. */
+    DOS_Srand(Seed);
+    SimRandIndex = 0;
 }

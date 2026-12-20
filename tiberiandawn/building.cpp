@@ -1176,7 +1176,8 @@ void BuildingClass::AI(void)
                 // skirmish by randomizing building choice, prioritizing power and
                 // sell off later [TD].
                 if (IsTickedOff && (int)Scen.Scenario > 2 && Random_Pick(0, 50) < (int)Scen.Scenario && !Trigger
-                    && *this != STRUCT_CONST && Health_Ratio() < (unsigned)(0x0040)) {
+                    && (GameToPlay == GAME_NULL_MODEM // DOS C&C sells any building here
+                        || (*this != STRUCT_CONST && Health_Ratio() < (unsigned)(0x0040)))) {
                     if (GameToPlay != GAME_NORMAL || Scen.Scenario != 15 || PlayerPtr->ActLike != HOUSE_GOOD
                         || *this != STRUCT_TEMPLE) {
                         Sell_Back(1);
@@ -1532,20 +1533,21 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
                 **	explosions occur.
                 */
                 new SmudgeClass(Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6), Cell_Coord(cell));
-                if (Percent_Chance(50)) {
-                    scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0080);
-                    delay = Random_Pick(0, 7);
+                /* Draws in the original's order: arguments right to left (see anim.cpp). */
+                if (Random_Pick(0, 1) == 0) {
                     loop = Random_Pick(1, 3);
+                    delay = Random_Pick(0, 7);
+                    scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0080);
                     new AnimClass(ANIM_FIRE_SMALL, scatter_coord, delay, loop);
-                    if (Percent_Chance(50)) {
-                        scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0040);
-                        delay = Random_Pick(0, 7);
+                    if (Random_Pick(0, 1) == 0) {
                         loop = Random_Pick(1, 3);
+                        delay = Random_Pick(0, 7);
+                        scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0040);
                         new AnimClass(ANIM_FIRE_MED, scatter_coord, delay, loop);
                     }
                 }
-                scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0040);
                 delay = Random_Pick(0, 3);
+                scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0040);
                 new AnimClass(ANIM_FBALL1, scatter_coord, delay);
             }
 
@@ -1620,8 +1622,8 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
                     case 2:
                     case 3:
                     case 4: {
-                        COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0060);
                         int loop = Random_Pick(1, 3);
+                        COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0060);
                         anim = new AnimClass(ANIM_ON_FIRE_SMALL, scatter_coord, 0, loop);
                         break;
                     }
@@ -1629,8 +1631,8 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
                     case 5:
                     case 6:
                     case 7: {
-                        COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0060);
                         int loop = Random_Pick(1, 3);
+                        COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0060);
                         anim = new AnimClass(ANIM_ON_FIRE_MED, scatter_coord, 0, loop);
                         break;
                     }
@@ -1647,10 +1649,10 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
                         break;
                     }
                 } else {
-                    if (Percent_Chance(50)) {
-                        COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0060);
-                        int delay = Random_Pick(0, 7);
+                    if (Random_Pick(0, 1) == 0) {
                         int loop = Random_Pick(1, 3);
+                        int delay = Random_Pick(0, 7);
+                        COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(cell), 0x0060);
                         anim = new AnimClass(ANIM_FIRE_SMALL, scatter_coord, delay, loop);
                     }
                 }
@@ -2028,9 +2030,9 @@ void BuildingClass::Drop_Debris(TARGET source)
         case 0:
         case 1:
         case 2: {
-            COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(newcell), 0x0050, false);
-            int delay = Random_Pick(0, 5);
             int loop = Random_Pick(1, 2);
+            int delay = Random_Pick(0, 5);
+            COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(newcell), 0x0050, false);
             new AnimClass(ANIM_SMOKE_M, scatter_coord, delay, loop);
             break;
         }
@@ -2042,11 +2044,11 @@ void BuildingClass::Drop_Debris(TARGET source)
         /*
         **	The building always scars the ground in some fashion.
         */
-        if (Percent_Chance(25)) {
+        if (Random_Pick(0, 3) == 0) {
             new SmudgeClass(Random_Pick(SMUDGE_SCORCH1, SMUDGE_SCORCH6), Cell_Coord(newcell));
         } else {
-            SmudgeType type = Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6);
             COORDINATE scatter_coord = Coord_Scatter(Cell_Coord(newcell), 0x0080, false);
+            SmudgeType type = Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6);
             new SmudgeClass(type, scatter_coord);
         }
     }
@@ -2346,7 +2348,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
 
             BaseNodeClass* node = Base.Next_Buildable(((BuildingClass*)base)->Class->Type);
             // Replaced with RA AI functioality. ST - 7/25/2019 4:14PM
-#ifndef USE_RA_AI
+        if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
             if (node) {
                 if (Flush_For_Placement(base, Coord_Cell(node->Coord))) {
                     return (1);
@@ -2355,7 +2357,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                     return (2);
                 }
             }
-#else
+        } else {
             if (GameToPlay == GAME_NORMAL) {
                 if (node) {
                     if (Flush_For_Placement(base, Coord_Cell(node->Coord))) {
@@ -2390,7 +2392,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                     }
                 }
             }
-#endif
+        }
         }
         break;
     }

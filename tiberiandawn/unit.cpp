@@ -950,7 +950,8 @@ ResultType UnitClass::Take_Damage(int& damage, int distance, WarheadType warhead
         **  When the mobile head quarters blows up, the entire side blows up.
         **  Updated to only take effect for no bases capture the flag mode - OmniBlade.
         */
-        if (*this == UNIT_MHQ && !MPlayerBases && Special.IsCaptureTheFlag) {
+        if (*this == UNIT_MHQ
+            && (GameToPlay == GAME_NULL_MODEM || (!MPlayerBases && Special.IsCaptureTheFlag))) { // as DOS C&C
             House->Flag_To_Die();
         }
 
@@ -1307,10 +1308,10 @@ void UnitClass::Enter_Idle_Mode(bool initial)
                     order = MISSION_GUARD;
                 } else {
                     // if (GameToPlay != GAME_NORMAL) {
-#ifndef USE_RA_AI
+                if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
                     // Don't use MISSION_TIMED_HUNT since this can trigger the Blitz behavior
                     order = MISSION_TIMED_HUNT;
-#else
+                } else {
                     //
                     // Added for RA AI in TD. ST - 7/26/2019 9:12AM
                     //
@@ -1330,13 +1331,13 @@ void UnitClass::Enter_Idle_Mode(bool initial)
                         }
                     }
 
-#endif
+                }
 
                     // GB 2022 improvement by TobiasKarnat
                     // This shuffles build units around the base which gives AI
                     // more space for buildings and reduces risk that unit blocks
                     // refinery, by screaming_chicken (more simplified).
-                    if (initial && Frame > 1000) {
+                    if (initial && Frame > 1000 && GameToPlay != GAME_NULL_MODEM) { // not in DOS C&C
                         this->ArchiveTarget = ::As_Target(House->Where_To_Go((FootClass*)this));
                     }
                 }
@@ -1530,7 +1531,7 @@ bool UnitClass::Goto_Clear_Spot(void)
 
     if (!Target_Legal(NavCom)) {
 
-#ifndef USE_RA_AI
+    if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
         /*
         **	This scan table is skewed to north scanning only. This should
         **	probably be converted to a more flexible method.
@@ -1562,7 +1563,7 @@ bool UnitClass::Goto_Clear_Spot(void)
             }
         }
 
-#else // USE_RA_AI
+    } else {
 
         //
         // Pulled in the extra offsets from RA, and started at a random position in the array. ST - 7/26/2019 2:07PM
@@ -1624,7 +1625,7 @@ bool UnitClass::Goto_Clear_Spot(void)
             }
         }
 
-#endif // USE_RA_AI
+    }
     }
     Mark(MARK_DOWN);
 
@@ -2331,6 +2332,13 @@ int UnitClass::Tiberium_Check(CELL& center, int x, int y)
     // using function for IsVisible so we have different results for different players - JAS 2019/09/30
     if ((GameToPlay != GAME_NORMAL || (!IsOwnedByPlayer || Map[center].Is_Visible(PlayerPtr)))) {
         if (!Map[center].Cell_Techno() && Map[center].Land_Type() == LAND_TIBERIUM) {
+            /*
+            ** DOS C&C (GAME.EXE 1.22) counts every Tiberium cell the same, so the harvester
+            ** heads for the first one it finds, not the richest.
+            */
+            if (GameToPlay == GAME_NULL_MODEM) {
+                return (1);
+            }
             return (Map[center].OverlayData + 1);
         }
     }
@@ -2361,7 +2369,11 @@ bool UnitClass::Goto_Tiberium(void)
                     */
                     int corner[2];
                     int corners[4][2] = {{x, -radius}, {x, +radius}, {-radius, x}, {+radius, x}};
-                    for (int i = 0; i < 3; i++) {
+                    /*
+                    ** Not in DOS C&C, which searches the corners in this order and draws
+                    ** no random numbers here (measured on a recorded DOS game).
+                    */
+                    for (int i = 0; i < 3 && GameToPlay != GAME_NULL_MODEM; i++) {
                         int j = i + Random_Pick(0, 0x7FFF) / (0x7FFF / (4 - i) + 1);
                         memcpy(&corner, &corners[j], sizeof(corner));
                         memcpy(&corners[j], &corners[i], sizeof(corner));
@@ -2619,21 +2631,21 @@ int UnitClass::Mission_Unload(void)
                     /*
                     ** Functionality from Red Alert for AI. ST - 7/25/2019 3:09PM
                     */
-#ifndef USE_RA_AI
+                if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
                     Assign_Mission(MISSION_GUARD);
-#else  // USE_RA_AI
+                } else {
                     if (!House->IsHuman && GameToPlay != GAME_NORMAL) {
                         Assign_Mission(MISSION_HUNT);
                     } else {
                         Assign_Mission(MISSION_GUARD);
                     }
-#endif // USE_RA_AI
+                }
                 }
             }
             break;
 
         case 2:
-#ifdef USE_RA_AI
+        if (GameToPlay != GAME_NULL_MODEM) { // AI from Red Alert, not in DOS C&C 1.22
             /*
             ** Functionality from Red Alert for AI. ST - 7/25/2019 3:09PM
             */
@@ -2642,7 +2654,7 @@ int UnitClass::Mission_Unload(void)
                     Assign_Mission(MISSION_GUARD);
                 }
             }
-#endif // USE_RA_AI
+        }
             break;
         }
         return (1);
@@ -3411,11 +3423,16 @@ void UnitClass::Scatter(COORDINATE threat, bool forced, bool nokidding)
 {
     Validate();
     if (*this != UNIT_GUNBOAT && *this != UNIT_HOVER) {
-        if (PrimaryFacing.Is_Rotating())
+        /*
+        ** DOS C&C (GAME.EXE 1.22) has neither early return, and with no threat it scatters by
+        ** its own facing like below; Nearby_Location came from Red Alert in 2019.
+        */
+        bool dos = GameToPlay == GAME_NULL_MODEM;
+        if (!dos && PrimaryFacing.Is_Rotating())
             return;
-        if (Target_Legal(NavCom) && !nokidding)
+        if (!dos && Target_Legal(NavCom) && !nokidding)
             return;
-        if (threat == 0) {
+        if (!dos && threat == 0) {
             Assign_Destination(::As_Target(Map.Nearby_Location(Coord_Cell(Coord))));
         } else if (((!Target_Legal(TarCom) && !Target_Legal(NavCom)) || forced || nokidding
                     || Random_Pick(1, 4) == 1)) {
@@ -3986,7 +4003,7 @@ int UnitClass::Mission_Guard(void)
         return (TICKS_PER_SECOND);
     }
 
-#ifdef USE_RA_AI
+    if (GameToPlay != GAME_NULL_MODEM) { // AI from Red Alert, not in DOS C&C 1.22
     /*
     ** Copied functionality from RA for AI. ST - 7/25/2019 3:11PM
     */
@@ -3996,7 +4013,7 @@ int UnitClass::Mission_Guard(void)
             return (TICKS_PER_SECOND + Random_Pick(0, 2));
         }
     }
-#endif // USE_RA_AI
+    }
 
     return (TarComClass::Mission_Guard());
 }

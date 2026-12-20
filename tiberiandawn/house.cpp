@@ -502,7 +502,8 @@ HouseClass::HouseClass(HousesType house)
     memset(IQuantity, '\0', sizeof(IQuantity));
     memset(AQuantity, '\0', sizeof(AQuantity));
 
-    Attack = Rule.AttackDelay * Random_Pick(TICKS_PER_MINUTE / 2, TICKS_PER_MINUTE * 2);
+    /* No draw here, as in the original: DOS C&C's random numbers must stay in step. */
+    Attack = 0;
 
     Enemy = HOUSE_NONE;
 
@@ -557,13 +558,13 @@ bool HouseClass::Can_Build(TechnoTypeClass const* type, HousesType house) const
         /*
         **	The computer can always build everthing.
         */
-#ifdef USE_RA_AI
+    if (GameToPlay != GAME_NULL_MODEM) { // AI from Red Alert, not in DOS C&C 1.22
     if (!IsHuman && GameToPlay == GAME_NORMAL)
         return (true); // Added game type check for AI from RA. ST - 7/25/2019 3:25PM
-#else
+    } else {
     if (!IsHuman)
         return (true);
-#endif
+    }
 
     /*
     **	Perform some equivalency fixups for the building existance flags.
@@ -926,7 +927,9 @@ void HouseClass::AI(void)
     **	production and team creation as well. This is also true if the IQ is high enough to
     **	being base building.
     */
-    if (!IsHuman && GameToPlay != GAME_NORMAL && (IsBaseBuilding || IQ >= Rule.IQProduction)) {
+    /* Not in a null-modem game: DOS C&C has no such AI, and the games must stay in step. */
+    if (!IsHuman && GameToPlay != GAME_NORMAL && GameToPlay != GAME_NULL_MODEM
+        && (IsBaseBuilding || IQ >= Rule.IQProduction)) {
         IsBaseBuilding = true;
         IsStarted = true;
         IsAlerted = true;
@@ -1597,7 +1600,8 @@ void HouseClass::AI(void)
     **
     */
 #ifdef USE_RA_AI
-    if (GameToPlay != GAME_NORMAL && IsHuman == false) {
+    /* Not in a null-modem game, as above. */
+    if (GameToPlay != GAME_NORMAL && GameToPlay != GAME_NULL_MODEM && IsHuman == false) {
 
         /*
         ** Perform any expert system AI processing.
@@ -3506,7 +3510,7 @@ TechnoTypeClass const* HouseClass::Suggest_New_Object(RTTIType objecttype) const
     Validate();
     TechnoTypeClass const* techno = NULL;
 
-#ifdef USE_RA_AI
+    if (GameToPlay != GAME_NULL_MODEM) { // AI from Red Alert, not in DOS C&C 1.22
     //
     // Copied from RA for AI. ST - 7/25/2019 3:58PM
     //
@@ -3555,7 +3559,7 @@ TechnoTypeClass const* HouseClass::Suggest_New_Object(RTTIType objecttype) const
         return NULL;
     }
 
-#endif // USE_RA_AI
+    }
 
     switch (objecttype) {
 
@@ -3886,7 +3890,7 @@ bool HouseClass::Flag_Attach(CELL cell, bool set_home)
     **	Randomly decide if we're going to search cells clockwise or counter-
     **	clockwise
     */
-    clockwise = Percent_Chance(50);
+    clockwise = Random_Pick(0, 1);
 
     /*
     **	Only continue if this cell is a legal placement cell.
@@ -4047,7 +4051,7 @@ void HouseClass::MPlayer_Defeated(void)
     ------------------------------------------------------------------------*/
     IsDefeated = true;
 
-#ifdef USE_RA_AI
+    if (GameToPlay != GAME_NULL_MODEM) { // AI from Red Alert, not in DOS C&C 1.22
     /*
     ** Moved in from RA for AI. ST - 7/24/2019 4:02PM
     */
@@ -4058,7 +4062,7 @@ void HouseClass::MPlayer_Defeated(void)
     if (IQ == Rule.MaxIQ && !IsHuman && Rule.IsComputerParanoid) {
         Computer_Paranoid();
     }
-#endif // USE_RA_AI
+    }
 
     /*------------------------------------------------------------------------
     Remove this house's flag & flag home cell

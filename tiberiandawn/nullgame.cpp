@@ -180,6 +180,8 @@ GameType Null_Modem_Game(void)
     }
     /* Name, colour and side from CONQUER.INI, as the skirmish button does. */
     Read_MultiPlayer_Settings();
+    /* Log the game's random draws, to compare with DOS C&C (dosrand.h). */
+    DosRandTrace = true;
     if (!Init_Null_Modem()) {
         return GAME_NORMAL;
     }

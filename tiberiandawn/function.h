@@ -954,31 +954,44 @@ inline char const* Text_String(int string)
 void Blit_Hid_Page_To_Seen_Buff(void);
 extern bool RunningAsDLL;
 
+#include "dosrand.h"
+
+/* synctest.cpp */
+bool Sync_Test_Setup(void);
+bool Sync_Test_Active(void);
+void Sync_Test_Report(void);
+void Sync_Test_Before_Units(void);
+bool Sync_Test_Sort(void);
+int Sync_Test_House_Order(int index, int count);
+int Sync_Test_Start_Max(int max);
+
 template <class T> inline T Random_Picky(T a, T b, const char* sfile, int line)
 {
-    sfile = sfile;
-    line = line;
-    return (T)IRandom((int)a, (int)b); //, sfile, line);
+    return (T)DOS_IRandom_At((int)a, (int)b, sfile, line);
 };
 
-template <class T> inline T Random_Pick(T a, T b)
-{
-    return T(Scen.RandomNumber((int)a, (int)b));
-};
+/*
+** The original game's generators (dosrand.h), so that a game against DOS C&C over the
+** null modem draws the same numbers: Random_Pick is IRandom over Watcom's rand(), and
+** Sim_Random_Pick reads the simulation's table.
+*/
+/* A macro, as EA's, so a traced draw shows where it was made (dosrand.h). */
+#define Random_Pick(low, high) Random_Picky((low), (high), __FILE__, __LINE__)
 
+/* As EA's HOUSE.CPP defines it. */
 inline bool Percent_Chance(int percent)
 {
-    return (Scen.RandomNumber(0, 99) < percent);
+    return (Random_Pick(0, 99) < percent);
 }
 
 template <class T> inline T Sim_Random_Pick(T a, T b)
 {
-    return (T)NonCriticalRandomNumber((int)a, (int)b);
+    return (T)Sim_IRandom((int)a, (int)b);
 };
 
 inline bool Sim_Percent_Chance(int percent)
 {
-    return (NonCriticalRandomNumber(0, 99) < percent);
+    return (Sim_IRandom(0, 99) < percent);
 }
 
 #ifdef CHEAT_KEYS

@@ -1,6 +1,5 @@
 /*
-** Round trip of a recording of two DOS v1.22 games (tools/src/dos-nullmodem.ts --log, on
-** the nullmodem-dos branch):
+** Round trip of a recording of two DOS v1.22 games (tools/src/dos-nullmodem.ts --log):
 ** every frame is rebuilt from the logged data, read back by NullWire::Receiver, turned
 ** into the game's own structures and back to the wire format, and compared.
 **

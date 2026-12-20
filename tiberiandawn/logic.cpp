@@ -212,7 +212,17 @@ void LogicClass::AI(void)
         **	adjust the index so that no object gets skipped.
         */
         int count_diff = Count() - count;
-        if (count_diff < 0) {
+        if (GameToPlay == GAME_NULL_MODEM) {
+            /*
+            ** As DOS C&C's loop (GAME.EXE 1.22): if another object now has this place, it is
+            ** next. That holds also when something was added at the same time (an MCV that
+            ** deploys removes itself and adds its construction yard), where counting alone
+            ** skips the next object.
+            */
+            if (index >= Count() || (*this)[index] != obj) {
+                index--;
+            }
+        } else if (count_diff < 0) {
             index += count_diff;
         }
     }

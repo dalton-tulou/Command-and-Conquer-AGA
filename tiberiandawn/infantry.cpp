@@ -1132,7 +1132,7 @@ void InfantryClass::AI(void)
     */
     if (!Target_Legal(NavCom) && !IsProne && IsStoked && Comment.Expired()) {
         IsStoked = false;
-        Do_Action(Percent_Chance(50) ? DO_GESTURE1 : DO_GESTURE2);
+        Do_Action((Random_Pick(0, 1) == 0) ? DO_GESTURE1 : DO_GESTURE2);
         if (*this == INFANTRY_RAMBO) {
             VocType _response[] = {VOC_RAMBO_LEFTY, VOC_RAMBO_LAUGH, VOC_RAMBO_COMIN, VOC_RAMBO_TUFF};
             Sound_Effect(_response[Sim_Random_Pick(0, (int)(sizeof(_response) / sizeof(_response[0])) - 1)], Coord);
@@ -1914,10 +1914,10 @@ void InfantryClass::Enter_Idle_Mode(bool)
             if (GameToPlay == GAME_NORMAL || House->IsHuman) {
                 order = MISSION_GUARD;
             } else {
-#ifndef USE_RA_AI
+            if (GameToPlay == GAME_NULL_MODEM) { // DOS C&C 1.22 runs the original code, not the AI from Red Alert
                 order = MISSION_HUNT;
 
-#else
+            } else {
                 //
                 // Added for RA AI in TD. ST - 7/26/2019 9:12AM
                 //
@@ -1937,7 +1937,7 @@ void InfantryClass::Enter_Idle_Mode(bool)
                         }
                     }
                 }
-#endif
+            }
             }
         }
     }

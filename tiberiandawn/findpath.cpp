@@ -529,6 +529,11 @@ PathType* FootClass::Find_Path(CELL dest, FacingType* final_moves, int maxlen, M
     int cost;                                  // Cost to enter the square
     FacingType moves_left[MAX_MLIST_SIZE + 2], // Counterclockwise move list.
         moves_right[MAX_MLIST_SIZE + 2];       // Clockwise move list.
+    /*
+    ** DOS C&C (GAME.EXE 1.22) has lists of 302 moves and gives Follow_Edge their size, 302; the
+    ** longer lists here have room for its last write.
+    */
+    int follow_max = (GameToPlay == GAME_NULL_MODEM) ? 302 : MAX_MLIST_SIZE;
     PathType pleft, pright;                    // Path control structures.
     PathType* which;                           // Which path to actually use.
     int threat = 0;                            //
@@ -734,7 +739,7 @@ PathType* FootClass::Find_Path(CELL dest, FacingType* final_moves, int maxlen, M
 //				left = Follow_Edge(startcell, next, &pleft, COUNTERCLOCK, direction, threat, threat_stage, follow_len, threshhold);
 #endif
                 left = Follow_Edge(
-                    startcell, next, &pleft, COUNTERCLOCK, direction, threat, threat_stage, MAX_MLIST_SIZE, threshhold);
+                    startcell, next, &pleft, COUNTERCLOCK, direction, threat, threat_stage, follow_max, threshhold);
 
                 if (left) {
                     follow_len = MIN(maxlen, pleft.Length + (pleft.Length >> 1));
@@ -769,7 +774,7 @@ PathType* FootClass::Find_Path(CELL dest, FacingType* final_moves, int maxlen, M
 //				right = Follow_Edge(startcell, next, &pright, CLOCK, direction, threat, threat_stage, follow_len, threshhold);
 #endif
                 right = Follow_Edge(
-                    startcell, next, &pright, CLOCK, direction, threat, threat_stage, MAX_MLIST_SIZE, threshhold);
+                    startcell, next, &pright, CLOCK, direction, threat, threat_stage, follow_max, threshhold);
 
                 /*
                 ** If we are in debug mode then let us know how well our right path

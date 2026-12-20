@@ -4482,7 +4482,8 @@ void Shake_The_Screen(int shakes, HousesType house)
     int newyoff = 0;
     while (shakes--) {
         do {
-            newyoff = Sim_Random_Pick(0, 2) - 1;
+            /* Not a game draw: the screen shakes on this machine only. */
+            newyoff = NonCriticalRandomNumber(0, 2) - 1;
         } while (newyoff == oldyoff);
         switch (newyoff) {
         case -1:

@@ -41,6 +41,18 @@ int Desired_Facing256(int x1, int y1, int x2, int y2)
             l_diff = y_diff;
         }
 
+        /*
+        ** As the original's assembly (FACING.ASM): when the smaller delta fits in a byte,
+        ** both are halved until the larger one does too, before the divide. That loses
+        ** precision on purpose, and DOS C&C's facings (so its null-modem CRC) depend on it.
+        */
+        if ((s_diff & ~0xFF) == 0) {
+            while (l_diff & ~0xFFu) {
+                l_diff >>= 1;
+                s_diff >>= 1;
+            }
+        }
+
         unsigned unk2 = 32 * s_diff / l_diff;
         int ranged_dir = unk1 & 64;
 

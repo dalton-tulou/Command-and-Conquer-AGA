@@ -1,4 +1,6 @@
 set(TIBDAWN_SRC
+    dosrand.cpp
+    synctest.cpp
     nullwire.cpp
     aadata.cpp
     abstract.cpp

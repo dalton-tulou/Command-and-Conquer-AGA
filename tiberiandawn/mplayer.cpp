@@ -871,7 +871,7 @@ static void Garble_Message(char* buf)
     ------------------------------------------------------------------------*/
     buf[0] = 0;
     for (i = 0; i < numwords; i++) {
-        j = Sim_Random_Pick(0, numwords);
+        j = Random_Pick(0, numwords);
         if (words[j] == NULL) { // this word has been used already
             i--;
             continue;

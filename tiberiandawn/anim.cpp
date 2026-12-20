@@ -678,7 +678,7 @@ AnimClass::AnimClass(AnimType animnum, COORDINATE coord, unsigned char timedelay
     /*
     **	Check for a virtual animation
     */
-    if (Class->VirtualAnim != ANIM_NONE) {
+    if (Class->VirtualAnim != ANIM_NONE && GameToPlay != GAME_NULL_MODEM) {
         VirtualAnim = new AnimClass(Class->VirtualAnim, Coord, timedelay, loop, alt);
         if (VirtualAnim != NULL) {
             VirtualAnim->Make_Invisible();
@@ -900,7 +900,13 @@ void AnimClass::AI(void)
                 if (Loops != 0) {
                     Set_Stage(Class->LoopStart);
                 } else {
-                    if (Class->VirtualAnim != ANIM_NONE) {
+                    /*
+                    ** The virtual animations and stages are the remaster's, for its 4K art. DOS C&C
+                    ** has neither, and in a null-modem game they must not change which animations
+                    ** live (they draw random numbers and take places in the logic list).
+                    */
+                    bool dos = GameToPlay == GAME_NULL_MODEM;
+                    if (Class->VirtualAnim != ANIM_NONE && !dos) {
                         Make_Invisible();
                         if (VirtualAnim == NULL) {
                             if (Class->ChainTo != ANIM_NONE) {
@@ -910,7 +916,7 @@ void AnimClass::AI(void)
                             }
                         }
                     } else {
-                        if ((Class->VirtualStages < 0) || (stage >= Class->VirtualStages)) {
+                        if (dos || (Class->VirtualStages < 0) || (stage >= Class->VirtualStages)) {
                             if (Class->ChainTo != ANIM_NONE) {
                                 Chain();
                             } else {
@@ -1226,24 +1232,28 @@ void AnimClass::Middle(void)
     case ANIM_NAPALM1:
     case ANIM_NAPALM2:
     case ANIM_NAPALM3: {
+        /*
+        ** The draws in the original's order (Watcom evaluates arguments right to left:
+        ** the loop count first, then the scatter), so that DOS C&C stays in step.
+        */
+        int loop = (Random_Pick(0, 1) == 1) ? 1 : 2;
         COORDINATE scatter_coord = Coord_Scatter(Center_Coord(), 0x0040);
-        int loop = Random_Pick(1, 2);
         new AnimClass(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(scatter_coord, true), 0, loop);
-        if (Percent_Chance(50)) {
+        if (Random_Pick(0, 1) == 1) {
+            loop = (Random_Pick(0, 1) == 1) ? 1 : 2;
             scatter_coord = Coord_Scatter(Center_Coord(), 0x00A0);
-            loop = Random_Pick(1, 2);
             new AnimClass(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(scatter_coord, true), 0, loop);
         }
         if (Random_Pick(0, 1) == 1) {
+            loop = (Random_Pick(0, 1) == 1) ? 1 : 2;
             scatter_coord = Coord_Scatter(Center_Coord(), 0x0070);
-            loop = Random_Pick(1, 2);
             new AnimClass(ANIM_FIRE_MED, Map.Closest_Free_Spot(scatter_coord, true), 0, loop);
         }
         break;
     }
     case ANIM_FIRE_MED:
     case ANIM_FIRE_MED2:
-        newanim = new AnimClass(ANIM_FIRE_SMALL, Center_Coord(), 0, Random_Pick(1, 2));
+        newanim = new AnimClass(ANIM_FIRE_SMALL, Center_Coord(), 0, (Random_Pick(0, 1) == 1) ? 1 : 2);
         if (newanim && Object) {
             newanim->Attach_To(Object);
         }

@@ -104,19 +104,138 @@ The union, as it shows in the recording:
 Both machines sent the same scenario CRC in FRAMESYNC. FRAMEINFO carries the game's CRC for every
 tick; if it differs between the machines, the simulation has gone out of sync.
 
-## 5. Amiga against Amiga
+## 5. Keeping in step with DOS
 
-On this branch the game runs Vanilla Conquer's normal game code, and null modem works **only
-between two Amigas** (or two Mac builds). The cable, frames and packets are the original's
-(sections 1–4), but the game does not draw its random numbers as DOS C&C does and therefore goes
-out of sync against DOS.
+The game's CRC in FRAMEINFO is `Compute_Game_CRC` (`queue.cpp`): infantry, vehicles and buildings
+(position and facing) and last a number from `rand()`. For two machines to give the same CRC they
+must draw the same random numbers in the same order:
 
-The adaptation to DOS v1.22 (Watcom `rand()`, house assignment, area guard, Tiberium_Check, build
-times, path finding and more) is on the branch `nullmodem-dos`. It also has the recording and
-replay tools (`tools/src/dos-nullmodem.ts`, `tools/replay.sh`, `synctest.cpp`) and the results
-against DOS.
+- `Random_Pick`/`Percent_Chance` is Watcom C's `rand()` (`dosrand.cpp`), seeded with `srand(Seed)`.
+  `Sim_Random_Pick` is the table from EA's `RAND.CPP`.
+- `MPlayerMax` is 4, as in the original (6 needed a secret setting). The houses and start points
+  are chosen among `MPlayerMax`; with 6 the Amiga got the wrong house and the wrong start point.
+- `Assign_Houses` goes, as in EA's source, through all free houses up to `MPlayerMax` and draws a
+  side (`Random_Pick(0, 1)`) and a free color (`Random_Pick(REMAP_FIRST, REMAP_LAST)`, again until
+  it is free) for each one, also without computer players. Without computer players the houses
+  are then removed. Vanilla only made `MPlayerGhosts` houses. The number of draws depends on the
+  seed, and they are made before the Tiberium pass, where `Tiberium_Adjust` uses up a different
+  number of draws depending on where it starts. (The "eight unknown draws" were this.)
+- `Logic.AI` skips no object. When an object removes itself during its AI and adds another (an
+  MCV that is deployed becomes a construction yard), DOS takes the next object in the same place.
+  Vanilla only counted the list's length and skipped it (`logic.cpp`). The loop is confirmed in
+  the DOS code (GAME.NEW 0x7f776).
+- `Desired_Facing256` computes as the original's assembler (`FACING.ASM`): when the smaller
+  difference fits in a byte, both are halved until the larger one does too, before the division.
+  Vanilla divided without halving, and the facing could come out different (`face.cpp`).
+- The bits in `Special`: DOS has an extra field first (bit 0, always set), so every field in EA's
+  `SPECIAL.H` is one bit higher. `0x00200021` is bit 0, IsDefenderAdvantage and IsTFast. With the
+  wrong bits the defender advantage was off, and then MLRS/MSAM did not get their delay at the
+  start (`nullwire.cpp`).
+- `In_Range` measures, as in DOS, from the firing point (`Fire_Coord`) without the mutual check;
+  the remaster measures from the centre minus the barrel's length (`techno.cpp`).
+- `UnitClass::Scatter` does as DOS: no early exits, and without a threat the vehicle moves by its
+  facing. `Nearby_Location` came from Red Alert 2019 (`unit.cpp`).
+- The harvesters look for Tiberium as in DOS (`unit.cpp`): without shuffling the order of the
+  corners (the remaster shuffles with C's `rand()`; DOS drew no numbers there), and every Tiberium
+  cell counts the same (`Tiberium_Check` returns 1 in DOS, the remaster the amount). So the
+  harvester goes to the first cell it finds in the ring, not the richest. Both were noticed when a
+  refinery was built.
+- Units guarding an area (`Mission_Guard_Area`, e.g. the soldiers running out of a sold building)
+  stand still as in DOS: the remaster let them make random moves (`Random_Animate`) and checked
+  that the target was on the map. DOS does neither (`foot.cpp`).
+- The remaster's "virtual" animations and steps (for its 4K graphics) do not exist in DOS and are
+  not used in null-modem games. They kept fire animations alive longer and added more to the
+  list, so that the random numbers were drawn in a different order (`anim.cpp`).
 
-### Automatic test
+- Red Alert's AI (`USE_RA_AI`, added 2019) does not run in null-modem games: it let the empty
+  computer houses draw random numbers every tick (`house.cpp`).
+
+### Review against the DOS code (2026-12-19)
+
+The remaster and Vanilla Conquer have changed the game logic in many places. Three reviews looked
+for changes that can make null-modem games lose sync:
+
+- **The random calls.** DOS `GAME.NEW` has 145 calls to `IRandom` (file offset 0xed0ac) and
+  `rand()` (0xf1153). They are paired up file by file with our 192, with the arguments as the key
+  (`(0,4)`, `(6,11)` …). The houses' AI, the Tiberium growth, the animations, the building damage,
+  the crates, the bullets and the foot soldiers match call for call. Our surplus is
+  `#ifdef NEVER`, `BOXING` (disabled), Red Alert's AI and the places fixed below.
+- **`USE_RA_AI`.** The remaster replaced the computer players' AI with Red Alert's, and the
+  original code remains under `#ifndef USE_RA_AI`. In null-modem games the original is now chosen
+  at run time: idle orders (`Enter_Idle_Mode`), the building site for the MCV (`Goto_Clear_Spot`,
+  without Red Alert's random start point), placing buildings, `Can_Build`, start units and blitz
+  for computer players, and target evaluation.
+- **Vanilla Conquer's own changes.** Our code is compared with EA's remaster source token by
+  token (comments and line breaks do not count). Changes that affect the game are turned off in
+  null-modem games: moving new units ("GB 2022"), the MHQ's rule and the computer's selling of
+  damaged buildings.
+
+Fixed in the same review, each checked in the DOS code:
+
+- **Build time** (`Time_To_Build`): DOS counts the base cost, the difficulty and Nod's faster
+  vehicles. The computer's IQ and the power do not affect the build time.
+- **Searching the whole map** (`Greatest_Threat`, `Evaluate_Object`): DOS takes the first of
+  equally good targets and computes the distance as in the original. The remaster draws lots
+  between them and has a formula of its own from Red Alert.
+- **Path finding** (`Find_Path`): DOS gives `Follow_Edge` 302 as the limit, Vanilla Conquer 400.
+
+Checked with replays (below):
+
+| Recording | Game | Matches |
+|---|---|---|
+| `capture2.log` | DOS against DOS, seed 7858, map 1, 4 orders | all 375 ticks |
+| `seed27854.log` | DOS against DOS, seed 27854, map 1, 27 orders | all 8885 ticks |
+| `capture.log` | DOS against DOS, seed 30097, map 2, 21 orders | all 3697 ticks |
+| `amiga-vs-dos.log` | the Amiga (FS-UAE) against DOS, 2026-12-18, orders from both (9+18) | all 2468 ticks, and both sides' CRC equal in the game |
+| `refinery.log`, `refinery2.log` | the Amiga against DOS, refinery built; the games lost sync (the Amiga had the old code) | all ticks DOS sent (1802, 1409) |
+| `sell.log` | the Amiga against DOS, DOS sold a power plant; the game lost sync (the Amiga had the old code) | the DOS side up to tick 2703 |
+| `seed940.log` | the Amiga (before the fixes) against DOS, 3 ticks | tick 0 as DOS (then the replay stops at the Amiga's old CRC) |
+
+The test mode prints every object's contribution when it differs (`VC_SYNCTEST_DUMP=<tick>` does
+it for a chosen tick); a single changed object can be worked out backwards from DOS's CRC.
+
+### DOS's own random numbers (`tools/dos-rand-patch.py`)
+
+The script patches a copy of GAME.NEW (v1.22) so that `rand()` sends 16 words of the stack to
+LPT1 on every call. That shows which code in the original drew which number. The copies are in
+`dos-pc-rand/a` and `b`, and the rig writes LPT1 to `<machine>-lpt.bin` with `DOS_LPT=1`:
+
+```
+DOS_PC=../dos-pc-rand DOS_LPT=1 DOSBOX_X=1 DOS_KEYS="down down enter down down enter" \
+  CABLE_PACE=0 npx tsx src/dos-nullmodem.ts --log ../dos-pc-rand/game.log
+python3 tools/dos-rand-patch.py --read dos-pc-rand/a-lpt.bin dos-pc/a/CNC/GAME.NEW
+```
+
+`--read` prints every call with the `call` addresses (file offsets) found on the stack; some are
+old values. `rand` is at 0xf1153, `IRandom` calls it from 0xed0e4, and the game's CRC draw comes
+from 0x9a36c. The rig starts machine b four seconds after a: two machines that send the same
+connection packet (the game's clock and a buffer address) take each other for an echo, and DOS
+says "not a null modem cable".
+
+### The test mode (`synctest.cpp`)
+
+The Mac/PC build can load a null-modem game without menus and connection and print the object
+part of the CRC. Run it without a window, otherwise the game takes the mouse:
+
+```
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
+VC_SYNCTEST="seed=20255 scen=1 local=00 their=20" ./vanillatd
+```
+
+`ticks=<n>` in `VC_SYNCTEST` runs n ticks and prints the CRC for each.
+
+**Replay.** `tools/replay.sh <log>...` replays recorded games (cable logs from
+`tools/src/dos-nullmodem.ts --log`) without a window and without an emulator, in a few seconds. It
+takes the settings from the log's last GO packet and the other side's last settings packet. The
+players' orders are carried out in the frame they were sent for, player by player in `MPlayerID`
+order as `Execute_DoList` does, after the tick's CRC. Every tick's CRC is compared with FRAMEINFO
+from both sides. Words in `VC_SYNCTEST` also apply and go before the log's (for example
+`skew=-2`). The script runs `VC_SYNCTEST_REPLAY=<log>` in `build/run-dos`.
+`VC_SYNCTEST_TRACE=<file>` writes every draw with its source line, `VC_SYNCTEST_MAP=<file.ppm>`
+draws the whole map without shroud. See the comment in `synctest.cpp` for more variants. The game
+sometimes crashes in the test mode (the timer thread); run it again.
+
+### Automatic test (two Mac builds)
 
 The Mac build with networking (`cmake -S . -B build-net -DNETWORKING=ON -DMAKE_BUNDLE=OFF`) has a
 null-modem cable over TCP (`common/tcpserial.cpp`, `VC_NULLMODEM_TCP=listen:<port>` or
@@ -134,13 +253,16 @@ random number, to show that the test notices a desync. The games compare the CRC
 usual; on a desync both exit with status 2. The data is read from `data-dos/` (`CNC_DATA=` for
 another folder).
 
-Results 2026-12-19: four games of 6000 frames (two to four houses, with and without bases and
-computer players) and one of 9000 stayed in sync all the way. `desync=300` was noticed at
-frame 305.
-
 ## Not settled yet
 
+- Computer players ("AI Players") in null-modem games: the original code runs now, but no
+  recording has tried it.
+- The helipad's reloading at low power (`Mission_Repair`): Vanilla Conquer computes with
+  `fixed`, EA with integers. DOS is not checked.
+- The placement check (`Passes_Proximity_Check`) is Red Alert's version. DOS is not checked.
+- About ten of DOS's random calls have not been paired with any function (among them at
+  0x823e0, 0x84f5c and 0xe0644–0xe1b34, probably the setup of the scenario and the houses).
 - The unions of the other event types (PLACE, PRODUCE, SELL, MESSAGE …): needs a recording where
   they occur.
 - Whether DOS accepts a `Version` other than 2.
-- Amiga against Amiga on real hardware, and in two FS-UAE instances.
+- The Amiga against DOS on real hardware (tried in FS-UAE against DOSBox-X: in step for 2468 ticks).

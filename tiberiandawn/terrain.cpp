@@ -560,13 +560,13 @@ void TerrainClass::AI(void)
                     if (Fetch_Stage() >= Get_Build_Frame_Count(Class->Get_Image_Data()) - 1) {
                         Explosion_Damage(Sort_Y(), 5, NULL, WARHEAD_SPORE);
                         Set_Stage(FIRST_SPORE_STAGE);
-                        if (Percent_Chance(50)) {
+                        if (Random() & 1) { // the original draws Random() here
                             IsSporing = false;
                             StageClass::Set_Rate(0);
                         }
                     }
                 } else {
-                    if (Random_Pick(0, 255) == 255) { // is it time to start sporing?
+                    if (Random() == 255) { // is it time to start sporing?
                         IsSporing = true;
                         StageClass::Set_Rate(Options.Normalize_Delay(1));
                     }

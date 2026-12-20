@@ -310,6 +310,14 @@ int TechnoTypeClass::Time_To_Build(HousesType house) const
     }
 
     /*
+    ** DOS C&C (GAME.EXE 1.22) stops here: its build time does not depend on the computer's
+    ** IQ or on the power (measured in its code).
+    */
+    if (GameToPlay == GAME_NULL_MODEM) {
+        return (time);
+    }
+
+    /*
     **	Adjust time according to IQ setting of computer controlled house. The
     **	build time will range from double normal time at the slowest to
     **	just normal time at the fastest.
@@ -1183,6 +1191,14 @@ bool TechnoClass::In_Range(TARGET target, int which, bool reciprocal_check) cons
         if (building) {
             range += ((building->Class->Width() + building->Class->Height()) * (ICON_LEPTON_W / 4));
         }
+        if (GameToPlay == GAME_NULL_MODEM) {
+            /*
+            ** As DOS C&C (disassembled from GAME.EXE 1.22): the distance is measured from the
+            ** firing coordinate, and there is no reciprocal check. The remaster measures from
+            ** the centre less the barrel length, which reaches farther.
+            */
+            return (::Distance(Fire_Coord(which), As_Coord(target)) <= range);
+        }
         FireDataType data = Fire_Data(which);
         if (MAX(0, ::Distance(data.Center, As_Coord(target)) - data.Distance) <= range) {
             return (true);
@@ -1237,6 +1253,10 @@ bool TechnoClass::In_Range(ObjectClass const* target, int which, bool reciprocal
         if (target->What_Am_I() == RTTI_BUILDING) {
             BuildingClass const* building = (BuildingClass const*)target;
             range += ((building->Class->Width() + building->Class->Height()) * (ICON_LEPTON_W / 4));
+        }
+        if (GameToPlay == GAME_NULL_MODEM) {
+            /* As DOS C&C; see the TARGET version above. */
+            return (::Distance(Fire_Coord(which), target->Center_Coord()) <= range);
         }
         FireDataType data = Fire_Data(which);
         if (MAX(0, ::Distance(data.Center, target->Center_Coord()) - data.Distance) <= range) {
@@ -1453,7 +1473,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
     int rawval = object->Value();
     value = rawval + object->Kills;
 
-#ifdef USE_RA_AI
+    if (GameToPlay != GAME_NULL_MODEM) { // AI from Red Alert, not in DOS C&C 1.22
     /*
     **	If the candidate object is owned by the designated enemy of this house, then
     **	give it a higher value. This will tend to gravitate attacks toward the main
@@ -1463,7 +1483,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
         value += 500;
         value *= 3;
     }
-#endif
+    }
 
 #ifdef ADVANCED
     /*
@@ -1489,7 +1509,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
     /*
     **	Lessen threat as a factor of distance.
     */
-    if (range == -1 && value) {
+    if (range == -1 && value && GameToPlay != GAME_NULL_MODEM) { // not in DOS C&C 1.22
         /*
         ** Code from RA so that the value isn't always 2 on a mapwide scan with the range set to -1. ST - 3/2/2020
         *5:02PM
@@ -1819,7 +1839,7 @@ TARGET TechnoClass::Greatest_Threat(ThreatType method) const
         /*
         ** If there's only one, return that. Otherwise pick from the equal contenders
         */
-        if (best_object_count > 1) {
+        if (best_object_count > 1 && GameToPlay != GAME_NULL_MODEM) { // DOS C&C 1.22 takes the first
 
             /*
             ** Pick one at random from our contenders

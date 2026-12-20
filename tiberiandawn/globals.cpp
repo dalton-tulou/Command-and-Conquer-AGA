@@ -505,7 +505,11 @@ DynamicVectorClass<int> MPlayerFilenum;
 /***************************************************************************
 **	This value determines the max allowable # of players.
 */
-int MPlayerMax = 6;
+/*
+** Four, as in the original: 6 needed a secret option (see options.cpp), and the houses and
+** start points are picked among MPlayerMax, so a DOS v1.22 game only stays in step with 4.
+*/
+int MPlayerMax = 4;
 
 /***************************************************************************
 **	Multiplayer game options

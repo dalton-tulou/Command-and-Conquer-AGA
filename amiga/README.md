@@ -76,8 +76,22 @@ CRC check. Other arguments go to `uae-game.ts` for both, e.g. `--arg BAUD=19200`
 ### Two games against each other without windows
 
 `tools/nullmodem-test.sh` runs two Mac builds against each other over a null-modem cable on TCP
-and checks that they stay in sync (`amiga/NULLMODEM.md` section 5). The tools for playing
-against the original in DOSBox are on the branch `nullmodem-dos`.
+and checks that they stay in sync (`amiga/NULLMODEM.md`, "Automatic test").
+
+### The original on a PC in DOSBox
+
+To record the original's null-modem protocol (DOS v1.22), the game is installed by hand in
+`dos-pc/a/CNC` and `dos-pc/b/CNC` (git ignores the folder): the INSTALL folder from disc 1 (GDI)
+and a `CONQUER.INI` from SETUP (no sound). The CD is the disc 1 ISO.
+
+```bash
+cd tools && npx tsx src/dos-nullmodem.ts --log ../dos-pc/capture.log
+```
+
+Starts two DOSBox (0.74) where COM1 listens on TCP 6011 and 6012 (`serial1=nullmodem
+transparent:1`) and connects them. Every Westwood frame is printed with direction, time stamp,
+length, checksum and contents. `--one` starts only machine A, without a cable.
+In the game: Multiplayer, Modem/Serial, the same COM port and speed on both.
 
 ## Display mode: PAL or NTSC
 

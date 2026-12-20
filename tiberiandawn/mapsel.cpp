@@ -1427,7 +1427,7 @@ void Fading_Byte_Blit(int srcx,
     for (xindex = 0; xindex < w; xindex++) {
         int temp;
 
-        x = IRandom(0, w - 1);
+        x = DOS_IRandom(0, w - 1);
         temp = _xindex[x];
         _xindex[x] = _xindex[xindex];
         _xindex[xindex] = temp;
@@ -1440,7 +1440,7 @@ void Fading_Byte_Blit(int srcx,
     for (yindex = 0; yindex < h; yindex++) {
         int temp;
 
-        y = IRandom(0, h - 1);
+        y = DOS_IRandom(0, h - 1);
         temp = _yindex[y];
         _yindex[y] = _yindex[yindex];
         _yindex[yindex] = temp;
