@@ -8,6 +8,13 @@ The target machine is an A1200 with a Blizzard 1260 (68060/50 MHz) and 32 MB of 
 uses the data of the DOS version and is shown in 320×256 (PAL) or 320×200 (NTSC) with 256 colors.
 The program on the Amiga is called `CONQUER`.
 
+| PAL, 320×256 | NTSC, 320×200 |
+|---|---|
+| ![GDI mission 1 on PAL](web/install/screen-pal.png) | ![GDI mission 1 on NTSC](web/install/screen-ntsc.png) |
+
+GDI's first mission in FS-UAE. Both pictures are scaled to 4:3, as on a monitor, so the pixels
+have different shapes.
+
 ## Status
 
 The campaign can be played on the A1200:
