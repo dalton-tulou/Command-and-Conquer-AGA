@@ -167,6 +167,7 @@ const char* Amiga_Screen_Error(void)
 ** Put the pointer in the middle of our screen. The game scrolls the map when the
 ** pointer sits at an edge, and Intuition leaves it wherever it was (in UAE without
 ** input grab, the top left corner), which would scroll the start view away.
+** Debug: AMIGA_POINTER=<x>,<y> puts it there instead (for screenshots).
 */
 static void center_pointer(void)
 {
@@ -176,8 +177,14 @@ static void center_pointer(void)
         struct InputEvent ev;
         memset(&ev, 0, sizeof(ev));
         ev.ie_Class = IECLASS_POINTERPOS;
-        ev.ie_X = WIDTH / 2;
-        ev.ie_Y = HEIGHT / 2;
+        int x = WIDTH / 2, y = HEIGHT / 2;
+        const char* env = getenv("AMIGA_POINTER");
+        if (env) {
+            sscanf(env, "%d,%d", &x, &y);
+        }
+        /* In Intuition's pointer resolution (hires, interlaced): twice our lores pixels. */
+        ev.ie_X = x * 2;
+        ev.ie_Y = y * 2;
         io->io_Command = IND_WRITEEVENT;
         io->io_Data = &ev;
         io->io_Length = sizeof(ev);
