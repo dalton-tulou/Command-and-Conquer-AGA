@@ -57,6 +57,10 @@ namespace
             } else if (uid == 0) {
                 _path = "/root";
             } else {
+#ifdef __amigaos__
+                /* No user database on AmigaOS: keep settings next to the program. */
+                _path = "PROGDIR:";
+#else
                 struct passwd* pw = nullptr;
                 struct passwd pwd;
                 long bufsize = sysconf(_SC_GETPW_R_SIZE_MAX);
@@ -82,6 +86,7 @@ namespace
                 }
 
                 _path = tmp;
+#endif
             }
         }
 
@@ -121,6 +126,10 @@ namespace
 const char* PathsClass::Program_Path()
 {
     if (ProgramPath.empty()) {
+#ifdef __amigaos__
+        ProgramPath = "PROGDIR:";
+        return ProgramPath.c_str();
+#endif
         /*
         ** Adapted from https://github.com/gpakosz/whereami
         ** dual licensed under the WTFPL v2 and MIT licenses without any warranty. by Gregory Pakosz (@gpakosz)
@@ -238,11 +247,26 @@ bool PathsClass::Create_Directory(const char* dirname)
 
 bool PathsClass::Is_Absolute(const char* path)
 {
+#ifdef __amigaos__
+    /* AmigaOS: "DH1:x" and "PROGDIR:x" are absolute, a leading "/" means the parent. */
+    return path != nullptr && strchr(path, ':') != nullptr;
+#else
     return path != nullptr && path[0] == '/';
+#endif
 }
 
 std::string PathsClass::Concatenate_Paths(const char* path1, const char* path2)
 {
+#ifdef __amigaos__
+    /* "DH1:" + "x" is "DH1:x"; a "/" after the colon would mean the parent directory. */
+    size_t len = strlen(path1);
+    if (len == 0) {
+        return path2;
+    }
+    if (path1[len - 1] == ':' || path1[len - 1] == '/') {
+        return std::string(path1) + path2;
+    }
+#endif
     return std::string(path1) + SEP + path2;
 }
 
@@ -266,11 +290,17 @@ std::string PathsClass::Argv_Path(const char* cmd_arg)
         *dir = '\0';
     }
 
+#ifdef __amigaos__
+    /* The program's own directory, whatever argv[0] looks like. */
+    (void)arg_dir;
+    ret = "PROGDIR:";
+#else
     if (realpath(arg_dir, &ret[0]) == nullptr) {
         DBG_WARN("PathsClass::Argv_Path: realpath() failed");
         ret = arg_dir;
     } else {
         ret.resize(strlen(&ret[0]));
     }
+#endif
     return ret;
 }

@@ -9,6 +9,10 @@
 #include <io.h>
 #endif
 
+#ifdef __amigaos__
+extern "C" unsigned long Amiga_Timer_Us(void);
+#endif
+
 static class DebugStateClass
 {
 public:
@@ -58,14 +62,36 @@ void Debug_String_Log(unsigned level, const char* file, int line, const char* fm
     /* If we have a file pointer set we are logging to a file */
     if (DebugState.File != nullptr) {
         va_list args;
+#ifdef __amigaos__
+        /* Seconds since the first log line, from the E-clock. */
+        static unsigned long start = Amiga_Timer_Us();
+        unsigned long ms = (Amiga_Timer_Us() - start) / 1000;
+        fprintf(DebugState.File, "%4lu.%03lu ", ms / 1000, ms % 1000);
+#endif
         fprintf(DebugState.File, "%-5s %s:%d: ", levels[level], file, line);
         va_start(args, fmt);
         vfprintf(DebugState.File, fmt, args);
         fprintf(DebugState.File, "\n");
         va_end(args);
+#ifdef __amigaos__
+        /* Each flush is a DOS write (about 50 ms in UAE), so at most once a second. */
+        static unsigned long last_flush;
+        unsigned long now = Amiga_Timer_Us();
+        if (level <= 3 /* WARN */ || now - last_flush >= 1000000UL) {
+            fflush(DebugState.File);
+            last_flush = now;
+        }
+#else
         fflush(DebugState.File);
+#endif
     }
 
+#ifdef __amigaos__
+    /* Amiga: the console window is slow and hidden behind the game screen; the file is enough. */
+    if (DebugState.File != nullptr) {
+        return;
+    }
+#endif
     /* Don't print file and line numbers to stderr to avoid clogging it up with too much info */
     va_list args;
     fprintf(stderr, "%-5s: ", levels[level]);

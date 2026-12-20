@@ -39,6 +39,18 @@
 #include "common/paths.h"
 #include "common/utfargs.h"
 #include "settings.h"
+#include "common/amiga_trace.h"
+#include "common/amiga_stats.h"
+
+#ifdef __amigaos__
+/*
+** Minimum stack size: libnix's startup allocates a new stack of this size if the Shell or
+** Workbench gives less (needs the linker flag -u ___stkswap, see CMakeLists.txt).
+*/
+extern "C" {
+unsigned long __stack = 1000000;
+}
+#endif
 
 bool Read_Private_Config_Struct(FileClass& file, NewConfigType* config);
 void Print_Error_End_Exit(char* string);
@@ -198,10 +210,32 @@ int DLL_Startup(const char* command_line_in)
 }
 #endif // REMASTER_BUILD
 
+#ifdef __amigaos__
+extern "C" int Amiga_Set_Priority(void);                       // amiga_env.c
+extern "C" void Amiga_Parse_Display(int* argc, char*** argv); // amiga_env.c
+extern "C" int Amiga_Pal;
+#include "common/amiga_version.h"
+#endif
+
 int main(int argc, char** argv)
 {
     UtfArgs args(argc, argv);
+    Amiga_Trace("args");
+#if defined(__amigaos__) && defined(AMIGA_LOG)
+    /* AmigaOS 3 shells cannot redirect stderr: also write the log to a file. */
+    Debug_String_File("PROGDIR:debug.log");
+#endif
+    Amiga_Trace("log file");
     CCDebugString("C&C95 - Starting up.\n");
+#ifdef __amigaos__
+    {
+        DBG_INFO("%s", Amiga_Version_String + 6); /* without "$VER: " */
+        int pri = Amiga_Set_Priority();
+        DBG_INFO("Task priority %d (AMIGA_PRI)", pri);
+        DBG_INFO("Display: %s (PAL or NTSC on the command line or as tool type DISPLAY)",
+                 Amiga_Pal ? "PAL 320x256" : "NTSC 320x200");
+    }
+#endif
 
     if (Ram_Free(MEM_NORMAL) < 5000000) {
 #ifdef GERMAN

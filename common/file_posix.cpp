@@ -9,7 +9,14 @@
 #include <dirent.h>
 #include <unistd.h>
 #include <limits.h>
+#ifdef __amigaos__
+/* libnix's fnmatch.h has no extern "C". */
+extern "C" {
 #include <fnmatch.h>
+}
+#else
+#include <fnmatch.h>
+#endif
 
 class Find_File_Data_Posix : public Find_File_Data
 {
@@ -93,6 +100,16 @@ bool Find_File_Data_Posix::FindFirst(const char* fname)
 
     // split directory and file from the path
     char* fdir = strrchr((char*)fname, '/');
+#ifdef __amigaos__
+    /*
+    ** AmigaOS paths can end the directory part with a volume or assign instead of a slash:
+    ** PROGDIR:SAVEGAME.* (the save games). Without this, the whole string was matched
+    ** against the names in the current directory and nothing was found.
+    */
+    if (fdir == nullptr) {
+        fdir = strrchr((char*)fname, ':');
+    }
+#endif
     if (fdir != nullptr) {
         strncat(DirName, fname, (fdir - fname + 1));
         FileFilter = fdir + 1;

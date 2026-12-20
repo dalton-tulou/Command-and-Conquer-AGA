@@ -47,6 +47,10 @@
 #include "common/wspudp.h"
 #include "common/paths.h"
 #include "common/winasm.h"
+#include "common/amiga_stats.h"
+#ifdef __amigaos__
+#include "common/amiga_version.h"
+#endif
 #include <time.h>
 
 /****************************************
@@ -584,7 +588,14 @@ bool Init_Game(int, char*[])
     /*
     **	Load multiplayer scenario descriptions
     */
+#ifdef __amigaos__
+    /*
+    ** Amiga: reading the multiplayer scenario names tries 100 file names and took 5 s
+    ** in FS-UAE. They are only used by the multiplayer dialogs, which read them on first use.
+    */
+#else
     Read_Scenario_Descriptions();
+#endif
 #endif
 
     /*
@@ -2157,6 +2168,19 @@ void Parse_INI_File(void)
 int Version_Number(void)
 {
     const char* demo_text = Is_Demo() ? "DEMO " : "";
+
+#ifdef __amigaos__
+    /* The Amiga port's version, then the build (commit count and commit). */
+    snprintf(VersionText,
+             sizeof(VersionText),
+             "%sV%s R%d %s%s",
+             demo_text,
+             AMIGA_VERSION,
+             GitRevision,
+             (GitUncommittedChanges ? "~" : ""),
+             GitShortSHA1);
+    return (1);
+#endif
 
     // Only print the git tag version number if it starts with 'v'
     if (*GitTag == '\0' || GitUncommittedChanges || *GitTag != 'v') {

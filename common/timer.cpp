@@ -44,6 +44,10 @@
 
 using namespace std::chrono;
 
+#ifdef __amigaos__
+extern "C" unsigned long long Amiga_Timer_Us64(void);
+#endif
+
 /////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////// Global Data /////////////////////////////////////
 
@@ -272,7 +276,12 @@ unsigned int WinTimerClass::Get_System_Tick_Count()
         return 0;
     }
     unsigned long long delta = Now() - Start;
+#ifdef __amigaos__
+    /* Exactly Frequency per second: 1000 / 60 in integers is 16 ms, 62.5 Hz. */
+    return (unsigned int)(delta * Frequency / 1000);
+#else
     return (unsigned int)(delta / (1000 / Frequency));
+#endif
 }
 
 /***********************************************************************************************
@@ -294,12 +303,35 @@ unsigned int WinTimerClass::Get_User_Tick_Count()
         return 0;
     }
     unsigned long long delta = Now() - Start;
+#ifdef __amigaos__
+    /* Exactly Frequency per second: 1000 / 60 in integers is 16 ms, 62.5 Hz. */
+    return (unsigned int)(delta * Frequency / 1000);
+#else
     return (unsigned int)(delta / (1000 / Frequency));
+#endif
 }
+
+#ifdef __amigaos__
+long long WinTimerClass::Amiga_Us_Until(unsigned int units)
+{
+    if (Frequency == 0) {
+        return 0;
+    }
+    /* The count reaches k when the elapsed whole milliseconds reach ceil(k * 1000 / F). */
+    unsigned long long target = (unsigned long long)Get_System_Tick_Count() + units;
+    unsigned long long ms = Start + (target * 1000 + Frequency - 1) / Frequency;
+    return (long long)(ms * 1000) - (long long)Amiga_Timer_Us64();
+}
+#endif
 
 unsigned long long WinTimerClass::Now()
 {
+#ifdef __amigaos__
+    /* The E-clock: libnix's system_clock only moves in 20 ms (DateStamp) steps. */
+    return Amiga_Timer_Us64() / 1000;
+#else
     return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+#endif
 }
 
 int SystemTimerClass::operator()() const

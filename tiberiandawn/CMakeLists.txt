@@ -233,6 +233,11 @@ if(BUILD_VANILLATD)
     target_compile_definitions(VanillaTD PUBLIC $<$<CONFIG:Debug>:_DEBUG> ${VANILLA_DEFS} MEGAMAPS)
     target_include_directories(VanillaTD PUBLIC ${CMAKE_SOURCE_DIR} .)
     target_link_libraries(VanillaTD commonv ${VANILLA_LIBS} ${STATIC_LIBS})
+    if(AMIGAOS)
+        # libnix's stack swap: a new stack of __stack bytes (set in startup.cpp) if the
+        # Shell or Workbench gives less.
+        target_link_options(VanillaTD PRIVATE -Wl,-u,___stkswap)
+    endif()
     set_target_properties(VanillaTD PROPERTIES OUTPUT_NAME vanillatd)
     if(MAP_EDITORTD)
         target_compile_definitions(VanillaTD PUBLIC INTERNAL_VERSION)

@@ -59,6 +59,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "common/amiga_stats.h"
 #include "common/irandom.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -1619,12 +1620,18 @@ bool Main_Loop()
         if (SpecialDialog == SDLG_NONE && GameInFocus) {
 
             WWMouse->Erase_Mouse(&HidPage, true);
-            Map.Input(input, x, y);
-            if (input) {
-                Keyboard_Process(input);
+            {
+                AMIGA_TIME(AMIGA_T_INPUT);
+                Map.Input(input, x, y);
+                if (input) {
+                    Keyboard_Process(input);
+                }
             }
             //			HidPage.Lock();
-            Map.Render();
+            {
+                AMIGA_TIME(AMIGA_T_RENDER);
+                Map.Render();
+            }
             //			HidPage.Unlock();
         }
     }
@@ -1650,7 +1657,10 @@ bool Main_Loop()
     /*
     **	AI logic operations are performed here.
     */
-    Logic.AI();
+    {
+        AMIGA_TIME(AMIGA_T_LOGIC);
+        Logic.AI();
+    }
 
     //	Heap_Dump_Check( "After Logic.AI" );
 
@@ -1772,7 +1782,11 @@ bool Main_Loop()
         }
     }
 
-    Sync_Delay();
+    Amiga_Time_Tick();
+    {
+        AMIGA_TIME(AMIGA_T_SYNC);
+        Sync_Delay();
+    }
     //	InMainLoop = false;
     return (!GameActive);
 }

@@ -38,6 +38,7 @@ option(BUILD_WITH_UBSAN "Build with undefined behavior sanitizer" OFF)
 option(BUILD_WITH_ASAN "Build with address sanitizer" OFF)
 option(GERMAN "Use German instead of English." OFF)
 option(FRENCH "Use French instead of English." OFF)
+option(AMIGA_PROTO "Amiga port: debug switches, six sidebar rows, scroll and timing hooks." OFF)
 
 if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Windows")
     option(WIN9X "Enable support for Windows 95/98/ME." OFF)
@@ -87,6 +88,11 @@ set(CMAKE_FIND_FRAMEWORK "LAST")
 
 add_definitions(-DTRUE_FALSE_DEFINED)
 
+if(AMIGA_PROTO)
+    add_definitions(-DAMIGA_PROTO)
+endif()
+add_feature_info(AmigaProto AMIGA_PROTO "Amiga port additions")
+
 if(GERMAN)
     add_definitions(-DGERMAN)
 elseif(FRENCH)
@@ -128,7 +134,9 @@ endif()
 
 if(SDL1)
     find_package(SDL REQUIRED)
-    list(APPEND VANILLA_LIBS ${SDL_LIBRARY})
+    if(NOT AMIGAOS)
+        list(APPEND VANILLA_LIBS ${SDL_LIBRARY})
+    endif()
     include_directories(${SDL_INCLUDE_DIR})
 
     # winuser.h defines VK_ macros but it can be prevented

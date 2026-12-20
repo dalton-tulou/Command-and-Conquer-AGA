@@ -348,6 +348,7 @@ bool Read_Scenario_Ini(char* root, bool fresh)
     */
     TriggerClass::Read_INI(ini);
     Call_Back();
+    AMIGA_LOAD_MARK("teams, houses and triggers read");
 
     /*
     **	Read in the map control values. This includes dimensions
@@ -355,6 +356,7 @@ bool Read_Scenario_Ini(char* root, bool fresh)
     */
     Map.Read_INI(ini);
     Call_Back();
+    AMIGA_LOAD_MARK("map and theater set up");
 
     /*
     **	Assign PlayerPtr by reading the player's house from the INI;
@@ -420,6 +422,7 @@ bool Read_Scenario_Ini(char* root, bool fresh)
         }
     }
     Call_Back();
+    AMIGA_LOAD_MARK("map binary read");
 
     /*
     **	Read in and place the 3D terrain objects.
@@ -465,6 +468,7 @@ bool Read_Scenario_Ini(char* root, bool fresh)
     */
     SmudgeClass::Read_INI(ini);
     Call_Back();
+    AMIGA_LOAD_MARK("objects placed");
 
     /*
     **	Read in any briefing text.

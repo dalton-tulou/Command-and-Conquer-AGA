@@ -247,9 +247,12 @@ bool Read_Scenario(char* root)
     CCDebugString("C&C95 - In Read_Scenario.\n");
     Clear_Scenario();
     ScenarioInit++;
+    AMIGA_LOAD_MARK("scenario cleared");
     if (Read_Scenario_Ini(root)) {
+        AMIGA_LOAD_MARK("INI read");
 
         Fill_In_Data();
+        AMIGA_LOAD_MARK("data filled in");
 
         //        Map.Set_View_Dimensions(0, Map.Get_Tab_Height(), Map.MapCellWidth, Map.MapCellHeight);
 

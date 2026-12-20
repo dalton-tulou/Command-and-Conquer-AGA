@@ -394,6 +394,7 @@ void DisplayClass::Init_Theater(TheaterType theater)
         TheaterIcons = new MFCD(iconname);
         TheaterIcons->Cache();
     }
+    AMIGA_LOAD_MARK("theater files cached");
 
     /*
     **	Load the custom palette associated with this theater.
@@ -499,6 +500,7 @@ void DisplayClass::Init_Theater(TheaterType theater)
     }
 
     Build_Fading_Table(GamePalette, FadingBrighten, WHITE, 25);
+    AMIGA_LOAD_MARK("fading tables built");
 
 #ifndef _RETRIEVE
     /*

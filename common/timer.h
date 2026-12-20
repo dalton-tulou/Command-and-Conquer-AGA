@@ -162,6 +162,10 @@ public:
 
     unsigned int Get_System_Tick_Count();
     unsigned int Get_User_Tick_Count();
+#ifdef __amigaos__
+    /* Microseconds until the system tick count has grown by units (0 or less: now). */
+    long long Amiga_Us_Until(unsigned int units);
+#endif
 
 private:
     unsigned int Frequency; // Frequency of our windows timer in ticks per second

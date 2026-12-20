@@ -3031,6 +3031,12 @@ static int Net_New_Dialog(void)
     /*........................................................................
     Init scenario description list box
     ........................................................................*/
+#ifdef __amigaos__
+    /* Amiga: the list is read here, on first use, instead of at startup (see Init_Game). */
+    if (MPlayerScenarios.Count() == 0) {
+        Read_Scenario_Descriptions();
+    }
+#endif
     for (i = 0; i < MPlayerScenarios.Count(); i++) {
         scenariolist.Add_Item(strupr(MPlayerScenarios[i]));
     }

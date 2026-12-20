@@ -30,6 +30,29 @@ static inline int socket_cleanup(void)
     return WSACleanup();
 }
 
+#elif defined(__amigaos__)
+/*
+** Amiga: only the types other headers refer to. The NDK socket headers clash with
+** libnix (fd_set), and bsdsocket.library is not used: network play goes over the
+** serial port (amiga_serial.cpp).
+*/
+#include <errno.h>
+#include <sys/select.h>
+typedef int SOCKET;
+#define INVALID_SOCKET  (-1)
+#define SOCKET_ERROR    (-1)
+#define LastSocketError (errno)
+
+static inline int socket_startup(void)
+{
+    return 0;
+}
+
+static inline int socket_cleanup(void)
+{
+    return 0;
+}
+
 #else /* Assume posix style sockets on non-windows */
 
 #include <arpa/inet.h>

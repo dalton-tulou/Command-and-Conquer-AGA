@@ -410,7 +410,12 @@ extern bool GameStatisticsPacketSent;
 extern bool ConnectionLost;
 extern bool InMainLoop; // True if in game state rather than menu state
 #include "common/debugstring.h"
+#ifdef __amigaos__
+/* Amiga: the startup steps go to debug.log (with time stamps), without the trailing newline. */
+#define CCDebugString(x) DBG_INFO("%.*s", (int)strcspn((x), "\n"), (x))
+#else
 #define CCDebugString(x) DBG_LOG(x)
+#endif
 #ifndef REMASTER_BUILD
 #define GlyphX_Debug_Print(x) DBG_LOG(x)
 #endif
@@ -426,5 +431,12 @@ extern bool ShareAllyVisibility;
 
 // OmniBlade - Moves from tcpip.cpp as part of networking cleanup.
 extern bool Server; // Is this player acting as client or server
+
+#ifdef __amigaos__
+/* A timestamped line in debug.log, to see where loading a scenario takes its time. */
+#define AMIGA_LOAD_MARK(text) CCDebugString("Scenario load: " text "\n")
+#else
+#define AMIGA_LOAD_MARK(text)
+#endif
 
 #endif
