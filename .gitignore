@@ -5,7 +5,7 @@
 /.vscode
 
 # Amiga port
-# Speldata och referensbilder från EA – får inte checkas in
+# Game data and reference pictures from EA – must not be committed
 ref/
 *.MIX
 *.mix
@@ -20,7 +20,7 @@ dos-pc-rand/
 *.ISO
 tools/out/
 
-# Bygg
+# Build
 build/
 build-*/
 *.o

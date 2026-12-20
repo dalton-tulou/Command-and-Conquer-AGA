@@ -1,43 +1,43 @@
-# C&C (Tiberian Dawn) för AGA-Amiga
+# C&C (Tiberian Dawn) for the AGA Amiga
 
-En port av Command & Conquer: Tiberian Dawn till Amiga 1200 med AGA. Porten bygger på
-[Vanilla Conquer](https://github.com/Vanilla-Conquer/Vanilla-Conquer), och repot är en fork av det. Vanilla Conquers
-egen README finns i [README-VanillaConquer.md](README-VanillaConquer.md).
+A port of Command & Conquer: Tiberian Dawn to the Amiga 1200 with AGA. The port is based on
+[Vanilla Conquer](https://github.com/Vanilla-Conquer/Vanilla-Conquer), and this repository is a fork of it. Vanilla Conquer's
+own README is in [README-VanillaConquer.md](README-VanillaConquer.md).
 
-Måldatorn är en A1200 med Blizzard 1260 (68060/50 MHz) och 32 MB fast RAM. Spelet använder
-datan från DOS-versionen och visas i 320×256 (PAL) eller 320×200 (NTSC) med 256 färger.
-Programmet på Amigan heter `CONQUER`.
+The target machine is an A1200 with a Blizzard 1260 (68060/50 MHz) and 32 MB of fast RAM. The game
+uses the data of the DOS version and is shown in 320×256 (PAL) or 320×200 (NTSC) with 256 colors.
+The program on the Amiga is called `CONQUER`.
 
-## Läge
+## Status
 
-Kampanjen går att spela på A1200:an:
+The campaign can be played on the A1200:
 
-- 14–15 tick/s och 30–40 bilder/s under spel.
-- Ljud via Paula (14 bitar): musik, effekter och tal.
-- Spara och ladda spel.
-- Uppdragsbeskrivningen visas när ett uppdrag startar.
+- 14–15 ticks/s and 30–40 frames/s in the game.
+- Sound on Paula (14 bits): music, effects and speech.
+- Saving and loading games.
+- The mission briefing is shown when a mission starts.
+- The VQA videos from the DOS discs, when their MOVIES.MIX files are next to the game.
 
-Rullningen av kartan görs med blittern i två buffertar, utan flimmer. Bilden ritas i chunky och
-konverteras till bitplan (Kalms C2P), och bara de delar av skärmen som har ändrats
-konverteras.
+The map scrolls with the blitter in two buffers, without flicker. The picture is drawn in chunky
+and converted to bitplanes (Kalms C2P), and only the parts of the screen that have changed are
+converted.
 
-Inte med:
+Not included:
 
-- videorna,
-- flerspelarläget (en plan för spel via nollmodemkabel finns i [PLAN.md](PLAN.md)),
-- kartredigeraren.
+- multiplayer, except null modem Amiga against Amiga (see [amiga/NULLMODEM.md](amiga/NULLMODEM.md)),
+- the map editor.
 
-Hires-spåret (Win95-datan i 640×512, halverad till 640×256) ligger på branchen `hires`.
+The hires track (the Win95 data in 640×512, halved to 640×256) is on the branch `hires`.
 
-## Speldata
+## Game data
 
-EA:s speldata följer inte med. Spelet behöver MIX-filerna från C&C för DOS (v1.22). De läggs i
-`data-dos/`, som ignoreras av git. [amiga/ORIGINAL-FILES.md](amiga/ORIGINAL-FILES.md) listar varje fil med storlek och
-SHA-256, så att du kan kontrollera din kopia.
+EA's game data is not included. The game needs the MIX files of C&C for DOS (v1.22). They go in
+`data-dos/`, which git ignores. [amiga/ORIGINAL-FILES.md](amiga/ORIGINAL-FILES.md) lists every file with its size and
+SHA-256, so you can check your copy.
 
-## Snabbstart
+## Quick start
 
-Kräver amiga-gcc 16.2 och SDL 1.2-headerfiler. Exakta sökvägar står i
+Needs amiga-gcc 16.2 and the SDL 1.2 header files. The exact paths are in
 [amiga/README.md](amiga/README.md).
 
 ```bash
@@ -48,42 +48,44 @@ cmake -S . -B build-m68k -DCMAKE_TOOLCHAIN_FILE=$PWD/amiga/cmake/m68k-amigaos.cm
 cmake --build build-m68k -j8
 ```
 
-Köra i FS-UAE (kräver Kickstart 3.1 och en Workbench-installation):
+Run in FS-UAE (needs Kickstart 3.1 and a Workbench installation):
 
 ```bash
 cd tools && npm install && npx tsx src/uae-game.ts
 ```
 
-Paketera för en riktig Amiga. Resultatet hamnar i `build-m68k/package/CnC`:
+Package for a real Amiga. The result ends up in `build-m68k/package/CnC`:
 
 ```bash
 cd tools && npx tsx src/amiga-package.ts
 ```
 
-## Dokument
+## Documents
 
-- [amiga/README.md](amiga/README.md): bygga, köra i FS-UAE och på riktig Amiga,
-  PAL och NTSC, felsökningsväxlar (`AMIGA_*`), skärm, input och ljud.
-- [amiga/HUVUDLOOP.md](amiga/HUVUDLOOP.md): spelskärmens huvudloop, avbrott och vad som
-  händer under en tick, med tidslinje.
-- [PLAN.md](PLAN.md): beslut, mätningar från A1200:an och kvarvarande arbete.
-- [amiga/ORIGINAL-FILES.md](amiga/ORIGINAL-FILES.md): originalfilerna som används.
+- [amiga/README.md](amiga/README.md): building, running in FS-UAE and on a real Amiga,
+  PAL and NTSC, debug switches (`AMIGA_*`), screen, input and sound.
+- [amiga/MAINLOOP.md](amiga/MAINLOOP.md): the game screen's main loop, interrupts and what
+  happens during a tick, with a timeline.
+- [amiga/NULLMODEM.md](amiga/NULLMODEM.md): the original game's null-modem protocol and
+  how two games are tested against each other.
+- [PLAN.md](PLAN.md): decisions, measurements from the A1200 and remaining work.
+- [amiga/ORIGINAL-FILES.md](amiga/ORIGINAL-FILES.md): the original files that are used.
 
-## Katalogen
+## Directories
 
-| Katalog | Innehåll |
+| Directory | Contents |
 |---|---|
-| `common/`, `tiberiandawn/`, `redalert/`, `cmake/` … | Vanilla Conquer med Amigaändringarna (`common/amiga_*`, `video_amiga.cpp`) |
-| `amiga/` | CMake-verktygskedja och Amigadokumentationen |
-| `tools/` | Vanilla Conquers verktyg (`mixtool`, `miniposix`) och portens TypeScript-verktyg i `tools/src`: FS-UAE-start, paketering, ikoner, MIX/SHP-läsare, palettanalys |
+| `common/`, `tiberiandawn/`, `redalert/`, `cmake/` … | Vanilla Conquer with the Amiga changes (`common/amiga_*`, `video_amiga.cpp`) |
+| `amiga/` | CMake toolchain and the Amiga documentation |
+| `tools/` | Vanilla Conquer's tools (`mixtool`, `miniposix`) and the port's TypeScript tools in `tools/src`: FS-UAE launcher, packaging, icons, MIX/SHP readers, palette analysis |
 
-## Licens
+## License
 
-Vanilla Conquer och ändringarna i den här porten omfattas av GPLv3 med Electronic Arts
-tilläggsvillkor; se [License.txt](License.txt).
-Speldatan tillhör Electronic Arts och ingår inte.
+Vanilla Conquer and the changes in this port are covered by GPLv3 with Electronic Arts'
+additional terms; see [License.txt](License.txt).
+The game data belongs to Electronic Arts and is not included.
 
-Kod från andra med egen licens:
+Code by others with its own license:
 
-- [adpcm-68k](common/adpcm68k/LICENSE.md) av Mikael Kalms: MIT.
-- [kalms-c2p](common/kalmsc2p/LEGAL.txt) av Mikael Kalms: public domain.
+- [adpcm-68k](common/adpcm68k/LICENSE.md) by Mikael Kalms: MIT.
+- [kalms-c2p](common/kalmsc2p/LEGAL.txt) by Mikael Kalms: public domain.

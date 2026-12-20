@@ -1,5 +1,5 @@
 /*
-** The original game's null-modem wire format. See nullwire.h and amiga/NOLLMODEM.md.
+** The original game's null-modem wire format. See nullwire.h and amiga/NULLMODEM.md.
 */
 #include "nullwire.h"
 

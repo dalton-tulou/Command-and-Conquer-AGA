@@ -10,7 +10,7 @@ const types = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".js":
 
 createServer(async (req, res) => {
   const path = normalize(decodeURIComponent((req.url ?? "/").split("?")[0])).replace(/^(\.\.[/\\])+/, "");
-  const file = join(root, path === "/" ? "palettbanker.html" : path);
+  const file = join(root, path === "/" ? "palette-banks.html" : path);
   if (!file.startsWith(root)) {
     res.writeHead(403).end();
     return;

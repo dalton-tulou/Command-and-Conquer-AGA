@@ -1,7 +1,7 @@
 /*
 ** The original game's null-modem wire format (C&C DOS v1.22), so that this game can play
 ** against a PC running the original. Layout from a recording of two DOS games, checked
-** against EA's NULLCONN/NULLMGR/NOSEQCON source: see amiga/NOLLMODEM.md.
+** against EA's NULLCONN/NULLMGR/NOSEQCON source: see amiga/NULLMODEM.md.
 **
 ** Everything on the wire is little-endian and packed. The game's own structures differ
 ** (TARGET is 32 bits here and 16 on DOS, several enums are wider, bitfields are laid out

@@ -1,29 +1,29 @@
-# Amigabygget
+# The Amiga build
 
-Spelet korskompileras för AmigaOS (68060 med FPU, AGA) och körs i FS-UAE.
+The game is cross-compiled for AmigaOS (68060 with FPU, AGA) and runs in FS-UAE.
 
-## Verktyg
+## Tools
 
-- **Kompilator:** m68k-amigaos-gcc 16.2 (AmigaDev 16.2-rc27) i `~/opt/amiga-gcc/16.2-rc27`.
-  `-m68060 -mhard-float` väljer multilib `libm020/libm881` (byggd för `-m68020-60`).
-  Dess libgcc har inga 64-bitars `mulu.l`/`divu.l`, så 68060.library behövs inte för dem.
-- **SDL 1.2-headerfiler:** spelets tangentkoder (`VK_`) är SDL 1.2:s. Biblioteket länkas inte.
-  Headerfilerna ligger i `~/dev/tools/sdl12-gcc16/include/SDL`, byggda från amiga-gcc:s
-  `projects/libSDL12` med samma kompilator.
-- Andra sökvägar sätts med `-DAMIGA_GCC_PREFIX=...` och `-DAMIGA_SDL_PREFIX=...`.
+- **Compiler:** m68k-amigaos-gcc 16.2 (AmigaDev 16.2-rc27) in `~/opt/amiga-gcc/16.2-rc27`.
+  `-m68060 -mhard-float` selects the multilib `libm020/libm881` (built for `-m68020-60`).
+  Its libgcc has no 64-bit `mulu.l`/`divu.l`, so 68060.library is not needed for them.
+- **SDL 1.2 header files:** the game's key codes (`VK_`) are SDL 1.2's. The library is not linked.
+  The headers are in `~/dev/tools/sdl12-gcc16/include/SDL`, built from amiga-gcc's
+  `projects/libSDL12` with the same compiler.
+- Other paths are set with `-DAMIGA_GCC_PREFIX=...` and `-DAMIGA_SDL_PREFIX=...`.
 
 ## Version
 
-Portens versionsnummer står i `common/amiga_version.h` (`AMIGA_VERSION`, nu 0.1, och
-datumet). Höj det vid varje utgåva och ändra samtidigt versionsraden överst i spelarnas
-`amiga/ReadMe.txt`. Numret syns:
-- längst ner till höger i huvudmenyn och i alternativmenyn, som `V0.1 R19 0589079`
-  (`R` är antalet commits och sist kommer commiten; `~` före den betyder ocommittade ändringar),
-- i Shell med `Version CONQUER` (strängen `$VER: CONQUER 0.1 (16.12.2026)` i
+The port's version number is in `common/amiga_version.h` (`AMIGA_VERSION`, now 0.1, and the
+date). Raise it for every release and change the version line at the top of the players'
+`amiga/ReadMe.txt` at the same time. The number shows:
+- at the bottom right of the main menu and in the options menu, as `V0.1 R19 0589079`
+  (`R` is the number of commits and last comes the commit; `~` before it means uncommitted changes),
+- in the Shell with `Version CONQUER` (the string `$VER: CONQUER 0.1 (16.12.2026)` in
   `amiga_version.c`),
-- i början av `debug.log`.
+- at the start of `debug.log`.
 
-## Bygga
+## Building
 
 ```bash
 cmake -S . -B build-m68k -DCMAKE_TOOLCHAIN_FILE=$PWD/amiga/cmake/m68k-amigaos.cmake -DSDL1=ON -DSDL2=OFF -DOPENAL=OFF -DNETWORKING=ON -DAMIGA_PROTO=ON -DBUILD_VANILLARA=OFF -DCMAKE_BUILD_TYPE=Release
@@ -33,358 +33,363 @@ cmake -S . -B build-m68k -DCMAKE_TOOLCHAIN_FILE=$PWD/amiga/cmake/m68k-amigaos.cm
 cmake --build build-m68k -j8
 ```
 
-## Köra i FS-UAE
+## Running in FS-UAE
 
 ```bash
 cd tools && npx tsx src/uae-game.ts
 ```
 
-Skriptet lägger spelet (strippat) i `build-m68k/uae/boot` och startar en A1200 med
-Blizzard 1260 och 32 MB, med PAL-chipset. DH1: är speldatan, DH2: Workbench.
+The script puts the game (stripped) in `build-m68k/uae/boot` and starts an A1200 with a
+Blizzard 1260 and 32 MB, with the PAL chipset. DH1: is the game data, DH2: Workbench.
 
-Speldatan är DOS-datan i `data-dos/`, PAL 320×256. Spelet slår på DOS-läget
-självt (LOCAL.MIX finns, CCLOCAL.MIX saknas). `--ntsc` kör NTSC-chipset och startar spelet
-med `NTSC` (320×200). `--intro` skriver `PlayIntro=yes`: första starten som i paketet med filmerna (introt, sedan
-direkt till sidvalet). `--wb` startar spelet från Workbench (via en projektikon i
-`SYS:WBStartup`) i stället för från Shell, så att tooltypes provas.
+The game data is the DOS data in `data-dos/`, PAL 320×256. The game switches to DOS mode by
+itself (LOCAL.MIX is there, CCLOCAL.MIX is not). `--ntsc` runs the NTSC chipset and starts the
+game with `NTSC` (320×200). `--intro` writes `PlayIntro=yes`: the first start as in the package
+with the videos (the intro, then straight to the side selection). `--wb` starts the game from
+Workbench (through a project icon in `SYS:WBStartup`) instead of from the Shell, so that the tool
+types are tried.
 
-## Nollmodem
+## Null modem
 
-Flerspelarmenyns "Null Modem" kör spelets IPX-nätverksspel över serieporten
-(`common/amiga_serial.cpp`). Båda maskinerna måste ha samma hastighet. Inställningar
-som argument i Shell eller tooltypes i ikonen:
+The multiplayer menu's "Null Modem" runs the game's IPX network game over the serial port
+(`common/amiga_serial.cpp`). Both machines must use the same speed. Settings as arguments in the
+Shell or tool types in the icon:
 
 ```
 CONQUER BAUD=38400 SERIALDEVICE=serial.device SERIALUNIT=0 RTSCTS
 ```
 
-Standard är 38400 baud, `serial.device` enhet 0 och ingen handskakning. `RTSCTS` slår på
-hårdvaruhandskakning och kräver en kabel med RTS och CTS korskopplade. `debug.log` skriver
-port, hastighet och vid stängning antal skickade, mottagna och trasiga ramar.
+The default is 38400 baud, `serial.device` unit 0 and no handshaking. `RTSCTS` turns on hardware
+handshaking and needs a cable with RTS and CTS crossed. `debug.log` writes the port and speed,
+and on closing the number of frames sent, received and broken.
 
-Två maskiner i FS-UAE med en virtuell kabel:
+Two machines in FS-UAE with a virtual cable:
 
 ```bash
 cd tools && npx tsx src/uae-nullmodem.ts --dump
 ```
 
-FS-UAE kan bara lyssna på TCP för serieporten, så maskin A lyssnar på 6001, B på 6002, och
-skriptet kopplar ihop dem (`tools/src/cable.ts`). `--dump` skriver ut varje ram med längd och CRC-kontroll. Övriga
-argument går till `uae-game.ts` för båda, t.ex. `--arg BAUD=19200`.
+FS-UAE can only listen on TCP for the serial port, so machine A listens on 6001, B on 6002, and
+the script connects them (`tools/src/cable.ts`). `--dump` prints every frame with its length and
+CRC check. Other arguments go to `uae-game.ts` for both, e.g. `--arg BAUD=19200`.
 
-### Två spel mot varandra utan fönster
+### Two games against each other without windows
 
-`tools/nullmodem-test.sh` kör två Mac-byggen mot varandra över en nollmodemkabel på TCP och
-kontrollerar att de håller takten (`amiga/NOLLMODEM.md` avsnitt 5). Verktygen för att spela
-mot originalet i DOSBox finns på branchen `nullmodem-dos`.
+`tools/nullmodem-test.sh` runs two Mac builds against each other over a null-modem cable on TCP
+and checks that they stay in sync (`amiga/NULLMODEM.md` section 5). The tools for playing
+against the original in DOSBox are on the branch `nullmodem-dos`.
 
-## Visningsläge: PAL eller NTSC
+## Display mode: PAL or NTSC
 
-DOS-spelet kan visas på två sätt:
+The DOS game can be shown in two ways:
 
-- **PAL 320×256** (standard): kartan använder alla 256 raderna, drygt två rutor mer än i
-  original-DOS, och sidopanelen sträcker sig till sex byggrutor per kolumn. Menyerna,
-  poängskärm, kartval och andra helskärmsbilder är 320×200 och visas centrerade med 28
-  svarta rader upptill och nedtill. Visningsfönstret är alltid 256 rader. (Att krympa det
-  till 200 rader för att spara bitplans-DMA provades men togs bort: det krävde att
-  Intuitions viewport ändrades bakom dess rygg, och Intuition ställde tillbaka skärmens
-  storlek när den byggde om visningen.)
-  Pixlarna blir nästan kvadratiska, alltså cirka 20 %
-  plattare än på en 4:3-skärm med original-DOS.
-- **NTSC 320×200**: originalbilden, 60 Hz. Ger originalets proportioner på skärmar som
-  sträcker NTSC:s 200 rader över hela höjden; många skalare och scandoublers gör inte det.
+- **PAL 320×256** (default): the map uses all 256 rows, a little over two cells more than in the
+  original DOS, and the sidebar extends to six build slots per column. The menus, score screen,
+  map selection and other full-screen pictures are 320×200 and are shown centred with 28 black
+  rows above and below. The display window is always 256 rows. (Shrinking it to 200 rows to save
+  bitplane DMA was tried but removed: it needed Intuition's viewport to be changed behind its
+  back, and Intuition put the screen's size back when it rebuilt the display.)
+  The pixels become almost square, so about 20 % flatter than on a 4:3 screen with the original
+  DOS.
+- **NTSC 320×200**: the original picture, 60 Hz. Gives the original proportions on screens that
+  stretch NTSC's 200 rows over the full height; many scalers and scandoublers do not.
 
-Valet görs med ett argument i Shell eller en tooltype i ikonen:
+The choice is made with an argument in the Shell or a tool type in the icon:
 
 ```
 CONQUER PAL
 CONQUER NTSC
 ```
 
-I ikonen (`CONQUER.info`, som paketet skapar): `DISPLAY=PAL` eller `DISPLAY=NTSC` (även
-bara `PAL` eller `NTSC`). Paketets ikon har `DISPLAY=PAL` och `(DISPLAY=NTSC)` som
-avstängt alternativ. En projektikon som startar spelet kan också ha tooltypen, och den
-vinner då över programmets. `debug.log` skriver vilket läge som valts.
+In the icon (`CONQUER.info`, which the package creates): `DISPLAY=PAL` or `DISPLAY=NTSC` (also
+just `PAL` or `NTSC`). The package's icon has `DISPLAY=PAL` and `(DISPLAY=NTSC)` as a disabled
+alternative. A project icon that starts the game can also have the tool type, and it then wins
+over the program's. `debug.log` writes which mode was chosen.
 
-Ikonens bild läses av `amiga-package.ts` från `ref/icon/conquer-icon.png` (gitignorerad, ingår
-inte i repot): en PNG med palett i Workbench 3.x:s fyra färger (grå 170,170,170, svart, vit,
-blå 102,136,187), valfri storlek (den nuvarande är 200×100). En genomskinlig färg blir den
-grå bakgrunden, och andra färger ger fel. Saknas filen ritas ett litet "C&C".
+The icon's picture is read by `amiga-package.ts` from `ref/icon/conquer-icon.png` (gitignored, not
+in the repository): a PNG with a palette in Workbench 3.x's four colors (grey 170,170,170, black,
+white, blue 102,136,187), any size (the current one is 200×100). A transparent color becomes the
+grey background, and other colors give an error. If the file is missing, a small "C&C" is drawn.
 
-Tekniskt: `ScreenHeight` blir 256 i PAL. `AMIGA_GAME_VIEW` (externs.h) växlar
-skärmvisningen: hela bilden när ett uppdrag har startat (slutet av `Start_Scenario`), bara
-de 200 översta raderna centrerade i menyerna (`Select_Game`), poängskärmen och kartvalet.
-Musens y-koordinat förskjuts på samma sätt. Dialoger som centreras efter skärmhöjden
-(ladda/spara, meddelanderutan, alternativ, ljud, bild och spelinställningar) använder
-`DIALOG_SCREEN_H()` (externs.h), som är den visade höjden: 200 rader i menyerna och 256 i
-spelet. Annars hamnade t.ex. laddningsdialogen i huvudmenyn 28 rader för lågt och klipptes.
-Dialoger med fasta koordinater för 200 rader hamnar fortfarande något ovanför mitten i spelet.
+Technically: `ScreenHeight` becomes 256 in PAL. `AMIGA_GAME_VIEW` (externs.h) switches the screen
+display: the whole picture once a mission has started (end of `Start_Scenario`), only the top
+200 rows centred in the menus (`Select_Game`), the score screen and the map selection. The
+mouse's y coordinate is shifted the same way. Dialogs that are centred on the screen height
+(load/save, the message box, options, sound, visual and game settings) use `DIALOG_SCREEN_H()`
+(externs.h), which is the shown height: 200 rows in the menus and 256 in the game. Otherwise, for
+example, the load dialog in the main menu ended up 28 rows too low and was clipped. Dialogs with
+fixed coordinates for 200 rows still end up a little above the middle in the game.
 
-Utan uppdragets genomgångsvideo öppnas uppdragsbeskrivningen (samma dialog som
-"Mission briefing" i alternativmenyn) när ett nytt uppdrag har startat och kartan visas.
-Den visas inte vid omstart eller laddat spel. Vid `AMIGA_START` visas den bara med
-`AMIGA_BRIEFING=1`. `debug.log` har rader "Scenario load: …" med tid för varje steg i
-laddningen av ett uppdrag.
+Without the mission's briefing video, the mission briefing (the same dialog as "Mission
+briefing" in the options menu) opens when a new mission has started and the map is shown. It is
+not shown after a restart or a loaded game. With `AMIGA_START` it is only shown with
+`AMIGA_BRIEFING=1`. `debug.log` has lines "Scenario load: …" with the time of every step in
+loading a mission.
 
-Loggar i `build-m68k/uae/boot`:
+Logs in `build-m68k/uae/boot`:
 
-- `debug.log`: spelets logg (`AMIGA_LOG`).
-- `trace.log`: spårrader från `Amiga_Trace` (`common/amiga_trace.h`), skrivna direkt
-  med dos.library. Fungerar även före `main` och när resten av programmet hänger.
+- `debug.log`: the game's log (`AMIGA_LOG`).
+- `trace.log`: trace lines from `Amiga_Trace` (`common/amiga_trace.h`), written directly with
+  dos.library. Works even before `main` and when the rest of the program hangs.
 
-Felsökningsflaggor (`AMIGA_START`, `AMIGA_SIDEBAR` med flera) sätts med `--env NAME=VALUE`.
-`AMIGA_START=1` startar GDI-uppdrag 1; `AMIGA_SIDE=nod` ger Nod och `AMIGA_MISSION=<n>`
-uppdrag n (variant A, öst).
+Debug switches (`AMIGA_START`, `AMIGA_SIDEBAR` and others) are set with `--env NAME=VALUE`.
+`AMIGA_START=1` starts GDI mission 1; `AMIGA_SIDE=nod` gives Nod and `AMIGA_MISSION=<n>`
+mission n (variant A, east).
 
-**Nods uppdrag.** DOS-utgåvans `GENERAL.MIX` finns på båda skivorna med olika innehåll:
-GDI-skivans har GDI-uppdragen (`SCG*`), Nod-skivans Nod-uppdragen från 2 och framåt (`SCB*`);
-uppdrag 1 för båda sidor finns i båda. Spelet läser GDI-skivans bredvid spelet och
-Nod-skivans som `disk2/general.mix` (registrerad efter, så gemensamma filer tas från
-GDI-skivans). Provat i FS-UAE: Nod-uppdrag 2 laddas och startar (`AMIGA_MISSION=2`).
-`AMIGA_LOADING_DELAY=<ms>` håller kvar varje steg i laddningsrutan, så att den går att se.
-`AMIGA_DUMP=PROGDIR:frame.raw` sparar den visade bilden en gång, vid bildruta
-`AMIGA_DUMP_FRAME` (300 om inget anges): bredd och höjd (16 bitar LE), raderna, sedan
-paletten på 768 byte. Bredvid läggs `<namn>.planes` i samma format, läst tillbaka ur
-bitplanen, för att kontrollera C2P:n. `AMIGA_DUMP_EVERY=<n>` sparar i stället en serie,
-`<namn>.<bildruta>` var n:te bildruta. `AMIGA_UNSHROUD=1` ritar hela kartan utan skugga. `AMIGA_WIN=<bildruta>` vinner uppdraget vid
-den bildrutan, för att nå poängskärmen.
-Raderna i `debug.log` har tidsstämplar i sekunder från första raden; filen töms högst en
-gång per sekund (alltid vid varningar och fel).
-På Amigan läses de med dos.library `GetVar` (`common/amiga_env.c`). libnix egen
-`getenv` läser inte `ENV:`. Varje variabel läses en gång.
+**Nod's missions.** The DOS release's `GENERAL.MIX` is on both discs with different contents: the
+GDI disc's has the GDI missions (`SCG*`), the Nod disc's the Nod missions from 2 on (`SCB*`);
+mission 1 for both sides is in both. The game reads the GDI disc's next to the game and the Nod
+disc's as `disk2/general.mix` (registered after it, so shared files come from the GDI disc's).
+Tried in FS-UAE: Nod mission 2 loads and starts (`AMIGA_MISSION=2`).
+`AMIGA_LOADING_DELAY=<ms>` holds each step in the loading box, so it can be seen.
+`AMIGA_DUMP=PROGDIR:frame.raw` saves the shown picture once, at frame `AMIGA_DUMP_FRAME` (300 if
+not given): width and height (16 bits LE), the rows, then the palette of 768 bytes. Next to it
+goes `<name>.planes` in the same format, read back from the bitplanes, to check the C2P.
+`AMIGA_DUMP_EVERY=<n>` instead saves a series, `<name>.<frame>` every nth frame.
+`AMIGA_UNSHROUD=1` draws the whole map without shroud. `AMIGA_WIN=<frame>` wins the mission at
+that frame, to reach the score screen.
+The lines in `debug.log` have time stamps in seconds from the first line; the file is flushed at
+most once a second (always on warnings and errors).
+On the Amiga they are read with dos.library `GetVar` (`common/amiga_env.c`). libnix's own
+`getenv` does not read `ENV:`. Each variable is read once.
 
-## Tidsmätning
+## Timing
 
-Var femte sekund skriver spelet en rapport i `debug.log` (`common/amiga_stats.h`).
-Den visar speltick och visade bildrutor per sekund, och för varje mätt del dess andel av
-tiden och medeltiden per anrop:
+Every five seconds the game writes a report in `debug.log` (`common/amiga_stats.h`). It shows game
+ticks and shown frames per second, and for each measured part its share of the time and the mean
+time per call:
 
-- `input`, `render` och `logic` i huvudloopen (`Map.Input`, `Map.Render`, `Logic.AI`)
-- `sync`: väntan på nästa speltick, med bildrutor som visas under tiden
-- `show` och `c2p`: en bildruta till skärmen, och C2P-delen av den
-- `sleep`: sömn i `Frame_Limiter`
+- `input`, `render` and `logic` in the main loop (`Map.Input`, `Map.Render`, `Logic.AI`)
+- `sync`: waiting for the next game tick, with frames shown meanwhile
+- `show` and `c2p`: one frame to the screen, and the C2P part of it
+- `sleep`: sleep in `Frame_Limiter`
 
-Tiden mäts med E-klockan (timer.device `ReadEClock`).
+The time is measured with the E-clock (timer.device `ReadEClock`).
 
-## Köra på en riktig Amiga
+## Running on a real Amiga
 
 ```bash
 cd tools && npx tsx src/amiga-package.ts
 ```
 
-Skriptet lägger `build-m68k/package/CONQUER` med spelet, en `CONQUER.INI` (data i
-`PROGDIR:`), spelarnas läsmig på engelska (`ReadMe.txt`, från `amiga/ReadMe.txt`)
-och MIX-filerna ur DOS-datan med ljud och musik, cirka 60 MB, Nod-skivans `GENERAL.MIX` i
-`disk2/` (Nods uppdrag från 2 och framåt, se nedan), plus filmerna i `disk1/` och
-`disk2/` (cirka 830 MB) om de finns i `data-dos/` (`--no-movies` utelämnar dem). Andra språk
-är inte med (`--all` tar med allt). Kopiera katalogen till Amigan och starta `CONQUER` från Shell.
-Programmet heter `CONQUER` som originalets `CONQUER.EXE` (bygget i `build-m68k` heter
-fortfarande `vanillatd`, Vanilla Conquers namn; paketeringen döper om det).
-Programmet sätter själv en stack på 1 MB (libnix `__stack`), så `Stack` behövs inte.
-Det kör med prioritet 19, över alla vanliga processer men under input.device (20): spelet
-sover inte när det ligger efter, och över 20 skulle mus och tangentbord sluta svara.
-`AMIGA_PRI=<n>` ändrar värdet. Den gamla prioriteten återställs när spelet avslutas.
-Klockor och väntan går via timer.device (E-klockan och `UNIT_MICROHZ`): libnix `usleep` och
-`std::chrono` rör sig bara i steg på 20 ms. Spelets 60 Hz-timer räknas exakt (`tid × 60 / 1000`;
-Vanilla Conquers `1000 / 60` = 16 ms ger 62,5 Hz), så normal hastighet är 15 tick/s som i DOS.
-Mellan tick sover huvudtasken i `Wait()` (`Sync_Delay` i `conquer.cpp`, `Amiga_Sync_Wait`):
-en VERTB-avbrottsserver signalerar varje vertikalsläckning, och då läses input, kartan ritas
-och bilden visas; en timer.device-förfrågan signalerar när nästa tick ska börja. Logiken körs
-kvar i huvudtasken. Menyer och dialoger visar sina bilder vid vertikalsläckningen. Ingen väntan räknas i
-millisekunder, och `FrameLimit` i `CONQUER.INI` används inte på Amiga. En bild där inget ändrats
-(ytan inte låst eller skriven, pekare och mätare oförändrade) hoppar över C2P, som annars
-jämför hela bilden (~5,5 ms på A1200); `debug.log` räknar dem som `skip`. Väntloopen ritar bara om
-kartan (`Map.Render`) efter input, musrörelse eller när vyn rullat: enheterna flyttas bara i
-tick, och då ritas kartan ändå.
+The script makes `build-m68k/package/CONQUER` with the game, a `CONQUER.INI` (data in
+`PROGDIR:`), the players' readme (`ReadMe.txt`, from `amiga/ReadMe.txt`) and the MIX files of the
+DOS data with sound and music, about 60 MB, the Nod disc's `GENERAL.MIX` in `disk2/` (Nod's
+missions from 2 on, see above), plus the videos in `disk1/` and `disk2/` (about 830 MB) if they
+are in `data-dos/` (`--no-movies` leaves them out). Other languages are not included (`--all`
+takes everything). Copy the directory to the Amiga and start `CONQUER` from the Shell.
+The program is called `CONQUER` like the original's `CONQUER.EXE` (the build in `build-m68k` is
+still called `vanillatd`, Vanilla Conquer's name; the packaging renames it).
+The program sets its own stack of 1 MB (libnix `__stack`), so `Stack` is not needed.
+It runs at priority 19, above all normal processes but below input.device (20): the game does not
+sleep when it is behind, and above 20 the mouse and keyboard would stop responding.
+`AMIGA_PRI=<n>` changes the value. The old priority is restored when the game exits.
+Clocks and waiting go through timer.device (the E-clock and `UNIT_MICROHZ`): libnix's `usleep` and
+`std::chrono` only move in steps of 20 ms. The game's 60 Hz timer is counted exactly
+(`time × 60 / 1000`; Vanilla Conquer's `1000 / 60` = 16 ms gives 62.5 Hz), so normal speed is
+15 ticks/s as in DOS.
+Between ticks the main task sleeps in `Wait()` (`Sync_Delay` in `conquer.cpp`,
+`Amiga_Sync_Wait`): a VERTB interrupt server signals every vertical blank, and then input is
+read, the map is drawn and the picture is shown; a timer.device request signals when the next
+tick is to begin. The logic still runs in the main task. Menus and dialogs show their pictures at
+the vertical blank. No waiting is counted in milliseconds, and `FrameLimit` in `CONQUER.INI` is
+not used on the Amiga. A frame where nothing has changed (the surface not locked or written,
+pointer and meter unchanged) skips the C2P, which otherwise compares the whole picture (~5.5 ms
+on the A1200); `debug.log` counts them as `skip`. The wait loop only redraws the map
+(`Map.Render`) after input, mouse movement or when the view has scrolled: the units only move in
+ticks, and the map is drawn then anyway.
 
-Krav: AGA, 68060 med FPU och 68060.library installerat (vanligt med Blizzard 1260),
-AmigaOS 3.x och ungefär 32 MB fast RAM. På FS-UAE:s A1200 med Blizzard 1260 och 32 MB går
-spelet till val-av-sida-skärmen. Hastigheten på riktig hårdvara är inte mätt.
+Requirements: AGA, a 68060 with FPU and 68060.library installed (common with a Blizzard 1260),
+AmigaOS 3.x and about 32 MB of fast RAM.
 
-## Skärm och input
+## Screen and input
 
-Huvudloopen, tickarna, VBlank och vad som händer över tid beskrivs i
-[HUVUDLOOP.md](HUVUDLOOP.md), med en tidslinje.
+The main loop, the ticks, VBlank and what happens over time are described in
+[MAINLOOP.md](MAINLOOP.md), with a timeline.
 
-`common/amiga_screen.c` öppnar en Lores-skärm med 8 bitplan,
-PAL 320×256 eller NTSC 320×200, och ett kantlöst fönster
-för mus och tangentbord. Pekaren flyttas till skärmens mitt när den öppnas (input.device):
-annars står den kvar i ett hörn och spelet rullar kartan dit. Går PAL eller NTSC inte att
-öppna (oftast saknas monitorn i `DEVS:Monitors`) används standardmonitorn, och `debug.log` får en
-varning med felkoden från OpenScreen.
-Tangenterna översätts med amerikansk layout; `To_ASCII` räknar fram tecknet direkt ur
-SDL 1.2-symbolen (`sdl_keymap.h` gäller SDL2:s scankoder och passar inte). `video_amiga.cpp` håller spelets sidor som
-chunky-buffertar i fast RAM. Varje bildruta konverteras den synliga sidan till bitplan med C2P direkt i chipminnet. Bara 32-pixelsgrupper som
-ändrats sedan förra bildrutan konverteras (en kopia av bilden ligger i fast RAM), eftersom
-skrivningarna till chipminnet är det som kostar. Muspekaren ritas av
-programmet i sidan före konverteringen och tas bort efteråt.
+`common/amiga_screen.c` opens a Lores screen with 8 bitplanes, PAL 320×256 or NTSC 320×200, and
+a borderless window for mouse and keyboard. The pointer is moved to the middle of the screen when
+it opens (input.device): otherwise it stays in a corner and the game scrolls the map there. If
+PAL or NTSC cannot be opened (usually the monitor is missing in `DEVS:Monitors`), the default
+monitor is used, and `debug.log` gets a warning with OpenScreen's error code.
+Keys are translated with the US layout; `To_ASCII` works out the character straight from the
+SDL 1.2 symbol (`sdl_keymap.h` is for SDL2's scan codes and does not fit). `video_amiga.cpp`
+keeps the game's pages as chunky buffers in fast RAM. Every frame the visible page is converted
+to bitplanes with C2P directly in chip memory. Only the 32-pixel groups that have changed since
+the last frame are converted (a copy of the picture is kept in fast RAM), since the writes to
+chip memory are what costs. The mouse pointer is drawn by the program into the page before the
+conversion and removed afterwards.
 
-Konverteringen görs som standard av Mikael Kalms `c2p_rect` (`common/kalmsc2p`,
-public domain, från kalms-c2p). Den gör samma merge-steg som C-versionen men sprider
-skrivningarna till chipminnet mellan beräkningarna, så att 68060:n räknar medan chipbussen
-tar emot. Rutinen är ändrad så att den läser argumenten från stacken och anropas som en
-vanlig C-funktion. Först jämförs varje rad mot kopian och ger en mask över ändrade grupper.
-Rader med samma mask slås ihop till rektanglar, och varje sammanhängande rad av grupper i
-dem blir ett anrop. Rutinen kräver att bitplanen ligger efter varandra med samma avstånd.
-Det kontrolleras när skärmen öppnas, och annars används C-versionen.
-`debug.log` skriver `C2P: ...` med den valda varianten.
+By default the conversion is done by Mikael Kalms' `c2p_rect` (`common/kalmsc2p`, public domain,
+from kalms-c2p). It does the same merge steps as the C version but spreads the writes to chip
+memory between the calculations, so that the 68060 computes while the chip bus takes the data.
+The routine is changed so that it reads its arguments from the stack and is called as a normal C
+function. First each row is compared against the copy, which gives a mask of changed groups. Rows
+with the same mask are merged into rectangles, and each contiguous run of groups in them becomes
+one call. The routine needs the bitplanes to follow each other at the same distance. That is
+checked when the screen opens, and otherwise the C version is used.
+`debug.log` writes `C2P: ...` with the chosen variant.
 
-När kartan rullar flyttar spelet kartbilden i sin chunky-sida och ritar bara de nya
-kanterna. Samma flytt görs då med blittern och i kopian med `memmove`
-(`Amiga_Screen_Scroll`), så att C2P:n bara ser kanterna som ändrade.
+When the map scrolls, the game moves the map picture in its chunky page and draws only the new
+edges. The same move is then made with the blitter and in the copy with `memmove`
+(`Amiga_Screen_Scroll`), so that the C2P only sees the edges as changed.
 
-Skärmen har två bitmappar (Intuitions `ScreenBuffer`, delade med sidväljaren). Blittern
-kopierar den visade bitmappen, förskjuten, till den dolda. C2P:n ritar resten där, och
-bitmappen visas med `ChangeScreenBuffer` från nästa VBlank. Sedan ritas allt i den tills
-kartan rullar igen. Den visade bilden ändras alltså aldrig av blittern, vilket gav flimmer
-när kartan flyttades på plats. Innan blittern skriver i den gamla bitmappen väntar
-processorn på Intuitions besked att den inte längre visas (`dbi_SafeMessage`).
+The screen has two bitmaps (Intuition's `ScreenBuffer`, shared with the side selection). The
+blitter copies the shown bitmap, shifted, to the hidden one. The C2P draws the rest there, and the
+bitmap is shown with `ChangeScreenBuffer` from the next VBlank. After that everything is drawn in
+it until the map scrolls again. So the shown picture is never changed by the blitter, which gave
+flicker when the map was moved in place. Before the blitter writes to the old bitmap, the
+processor waits for Intuition's word that it is no longer shown (`dbi_SafeMessage`).
 
-De 8 bitplanen ligger efter varandra och flyttas med en enda blittning, som en bild 8
-skärmar hög (AGA:s `BLTSIZV`/`BLTSIZH`). Processorn startar den och fortsätter. C2P:n
-jämför mot kopian medan den går och väntar in den först innan den skriver.
+The 8 bitplanes follow each other and are moved with a single blit, as a picture 8 screens high
+(AGA's `BLTSIZV`/`BLTSIZH`). The processor starts it and carries on. The C2P compares against the
+copy while it runs and waits for it only before it writes.
 
-Bara kartkolumnerna som C2P:n inte ändå konverterar blittas. Det som konverteras om från
-chunky är:
-- raderna utanför de flyttade (flikraden, de nya kantraderna);
-- de nya kolumnerna, avrundade till 32-pixelsgrupper.
+Only the map columns that the C2P does not convert anyway are blitted. What is converted again
+from chunky is:
+- the rows outside the moved ones (the tab row, the new edge rows);
+- the new columns, rounded to 32-pixel groups.
 
-Vid skift börjar blittningen ett ord inne i kantgrupperna, eftersom första ordet per rad får
-skräpbitar. Det blir stigande blittning vid flytt åt höger och fallande vid flytt åt vänster.
+When shifting, the blit starts one word into the edge groups, since the first word of each row
+gets garbage bits. It is an ascending blit when moving right and a descending one when moving
+left.
 
-Grupperna utanför kartan (sidopanelen) skriver C2P:n i båda bitmapparna, så de aldrig
-behöver kopieras. Medan en rullad bild väntar på att visas får en grupp som ligger delvis på
-kartan bara sina ord utanför kartan i den visade bitmappen. Efter en helkonvertering,
-laddningsrutan eller sidväljaren skiljer bitmapparna sig, och nästa rullning konverterar
-de grupperna i hela höjden.
+The C2P writes the groups outside the map (the sidebar) into both bitmaps, so they never need to
+be copied. While a scrolled picture waits to be shown, a group that lies partly on the map only
+gets its words outside the map in the shown bitmap. After a full conversion, the loading box or
+the side selection the bitmaps differ, and the next scroll converts those groups in the full
+height.
 
-En kedja med en blittning per bitplan från `QBlit`-avbrottet gav ibland fel bitplan i
-FS-UAE och används inte. `debug.log` skriver var hundrade flytt `Scroll blits N, not moved N,
+A chain with one blit per bitplane from the `QBlit` interrupt sometimes gave wrong bitplanes in
+FS-UAE and is not used. Every hundredth move `debug.log` writes `Scroll blits N, not moved N,
 CPU waited N us for the blitter and N us for the buffer swap`.
 
-- `AMIGA_SCROLL_BLIT=0` stänger av blitterflytten, för jämförelse. `AMIGA_DBUF_OFF=1` tar
-  bort den andra bitmappen (då blir det varken blitterflytt eller dubbelbuffrad sidväljare).
+- `AMIGA_SCROLL_BLIT=0` turns off the blitter move, for comparison. `AMIGA_DBUF_OFF=1` removes
+  the second bitmap (then there is neither a blitter move nor a double-buffered side selection).
 
-- `AMIGA_C2P=c` väljer C-versionen, för jämförelse.
-- `AMIGA_C2P_BENCH=1` konverterar en slumpbild över hela skärmen 20 gånger med varje
-  variant när skärmen öppnas, loggar tiden per skärm och kontrollerar att bitplanen blir
-  identiska. UAE:s tider säger inget om chipbussen; mät på riktig hårdvara.
-- `AMIGA_FPS=1`, eller tangenten Help (End i FS-UAE), visar en mätare nere till vänster:
-  `NOW` är tiden sedan förra bildrutan som ändrade skärmen, `PEAK` den längsta bildrutan
-  de senaste `AMIGA_FPS_WINDOW` ms (standard 2000), båda i tiondels ms. Bildrutor där bara
-  mätaren själv ändrades räknas inte. Den ritas i chunky som pekaren, så bara dess några
-  32-pixelgrupper konverteras.
+- `AMIGA_C2P=c` selects the C version, for comparison.
+- `AMIGA_C2P_BENCH=1` converts a random full-screen picture 20 times with each variant when the
+  screen opens, logs the time per screen and checks that the bitplanes are identical. UAE's times
+  say nothing about the chip bus; measure on real hardware.
+- `AMIGA_FPS=1`, or the Help key (End in FS-UAE), shows a meter at the bottom left: `NOW` is the
+  time since the last frame that changed the screen, `PEAK` the longest frame in the last
+  `AMIGA_FPS_WINDOW` ms (default 2000), both in tenths of a ms. Frames where only the meter
+  itself changed are not counted. It is drawn in chunky like the pointer, so only its few 32-pixel
+  groups are converted.
 
-Bruset på skärmen där man väljer sida (`CHOOSE.WSA`, 30 bildrutor på 320×156) ändrar
-nästan varje pixel i varje bildruta. Originalet läste animationen från `TRANSIT.MIX` på
-disk, med fyra sökningar och cirka 52 kB per bildruta. På Amiga läses hela filen in på en
-gång, och alla bildrutor avkodas och konverteras till planar i fast-RAM när skärmen
-öppnas (cirka 3 MB, ~240 ms i UAE).
+The noise on the screen where you choose a side (`CHOOSE.WSA`, 30 frames of 320×156) changes
+almost every pixel in every frame. The original read the animation from `TRANSIT.MIX` on disk,
+with four seeks and about 52 KB per frame. On the Amiga the whole file is read at once, and all
+frames are decoded and converted to planar in fast RAM when the screen opens (about 3 MB,
+~240 ms in UAE).
 
-Skärmen visas sedan helt utan den vanliga C2P:n (`Amiga_Side_*` i `amiga_screen.c`):
-- **Dubbelbuffring:** Intuition allokerar en andra bitplansbuffert (`AllocScreenBuffer`).
-  Varje brusbild kopieras rakt in i den dolda bufferten, som byts in med
-  `ChangeScreenBuffer`. En ny bild var tredje VBlank: 16,7 bilder/s i PAL (originalet
-  väntar 3 tick à 1/60 s, alltså 20 bilder/s; NTSC ger 20).
-- **Texten** under bruset (rad 180–199) ritas som i originalet i chunky; de 32 pixel
-  breda kolumner som ändrats konverteras med `c2p_rect` till båda buffrarna.
-- **Pekaren** är två sammankopplade spritepar (sprite 2+3 och 4+5, 32 pixel brett, 15
-  färger) som VBlank-servern flyttar till musens position, 50 gånger per sekund. Färgerna
-  ligger i en av paletternas 16-färgsbanker (`VideoControl` med `VTAG_SPODD_BASE_SET`):
-  den bank som bruset använder minst väljs när bildrutorna laddas, och brusets pixlar i
-  den flyttas till närmaste annan färg (i UAE bank 15, 6 148 av 1,5 miljoner pixlar).
-  Bankens register får pekarens färger; efteråt läggs spelets palett tillbaka.
+The screen is then shown entirely without the normal C2P (`Amiga_Side_*` in `amiga_screen.c`):
+- **Double buffering:** Intuition allocates a second bitplane buffer (`AllocScreenBuffer`). Each
+  noise picture is copied straight into the hidden buffer, which is swapped in with
+  `ChangeScreenBuffer`. A new picture every third VBlank: 16.7 frames/s in PAL (the original waits
+  3 ticks of 1/60 s, so 20 frames/s; NTSC gives 20).
+- **The text** under the noise (rows 180–199) is drawn in chunky as in the original; the
+  32-pixel-wide columns that have changed are converted with `c2p_rect` into both buffers.
+- **The pointer** is two attached sprite pairs (sprites 2+3 and 4+5, 32 pixels wide, 15 colors)
+  that the VBlank server moves to the mouse position, 50 times per second. The colors are in one
+  of the palette's 16-color banks (`VideoControl` with `VTAG_SPODD_BASE_SET`): the bank the noise
+  uses least is chosen when the frames are loaded, and the noise's pixels in it are moved to the
+  nearest other color (in UAE bank 15, 6,148 of 1.5 million pixels). The bank's registers get the
+  pointer's colors; afterwards the game's palette is put back.
 
-`debug.log` skriver vald bank, `double buffer on` och bildtakten (`Side selection: ...`).
-`AMIGA_SIDE_DBUF_OFF=1` ger den gamla vägen (bildrutorna in i bitplanen med
-`Amiga_Screen_Put_Planar`, pekaren i mjukvara), `AMIGA_SIDE_SPRITE_OFF=1` dubbelbuffring
-utan spritepekare (pekaren syns då inte), och `AMIGA_SIDE_PLANAR_OFF=1` avkodar WSA-filen
-för varje bildruta som förut, men från minnet.
+`debug.log` writes the chosen bank, `double buffer on` and the frame rate (`Side selection: ...`).
+`AMIGA_SIDE_DBUF_OFF=1` gives the old path (the frames into the bitplanes with
+`Amiga_Screen_Put_Planar`, the pointer in software), `AMIGA_SIDE_SPRITE_OFF=1` double buffering
+without the sprite pointer (the pointer is then not shown), and `AMIGA_SIDE_PLANAR_OFF=1` decodes
+the WSA file for every frame as before, but from memory.
 
-`wwkeyboard_amiga.cpp` översätter Amigans råa tangentkoder till spelets.
+`wwkeyboard_amiga.cpp` translates the Amiga's raw key codes to the game's.
 
-## Ljud
+## Sound
 
-`common/soundio_amiga.cpp` är ljuddrivaren för Vanilla Conquers `soundio_common.cpp`.
-Spelet avkodar ljuden i block och köar dem per ljudspår (högst fem samtidigt). Drivaren
-blandar dem i mjukvara till en monoström och spelar den som 14 bitar på alla fyra
-Paula-kanaler: kanal 0 och 1 med de höga 8 bitarna på volym 64, kanal 3 och 2 med de låga
-6 bitarna på volym 1. Kanalerna allokeras via audio.device och styrs sedan direkt. Tre
-buffertar à 1024 sampel i chipminnet roterar; blandningen sker i avbrottet för kanal 0.
-Perioden är 161 (PAL, 22 030 Hz) eller 162 (NTSC, 22 096 Hz), och alla ljud är 22 050 Hz,
-så inget räknas om. Musiken strömmas från `scores.mix` som i PC-versionen.
+`common/soundio_amiga.cpp` is the sound driver for Vanilla Conquer's `soundio_common.cpp`. The
+game decodes the sounds in blocks and queues them per sound track (at most five at once). The
+driver mixes them in software into one mono stream and plays it as 14 bits on all four Paula
+channels: channels 0 and 1 with the high 8 bits at volume 64, channels 3 and 2 with the low
+6 bits at volume 1. The channels are allocated through audio.device and then driven directly.
+Three buffers of 1024 samples in chip memory rotate; the mixing happens in the interrupt for
+channel 0. The period is 161 (PAL, 22,030 Hz) or 162 (NTSC, 22,096 Hz), and all sounds are
+22,050 Hz, so nothing is resampled. The music is streamed from `scores.mix` as in the PC version.
 
-IMA ADPCM avkodas av adpcm-68k (`common/adpcm68k`, MIT, Mikael Kalms), ändrad till
-Westwoods halvbytesordning, och så att alla ingångar läser argumenten från stacken och
-anropas som vanliga C-funktioner (`adpcm68k/ADPCMDecoder68000.h`). Den assembleras med vasm
-(`vasmm68k_mot` i verktygskedjan).
-Resultatet är bitexakt mot C-avkodaren (`AMIGA_ADPCM_CHECK`, 2 500 block i UAE).
-WS-SND1 (tio 8-bitarseffekter) avkodas av den befintliga C-koden.
+IMA ADPCM is decoded by adpcm-68k (`common/adpcm68k`, MIT, Mikael Kalms), changed to Westwood's
+nibble order, and so that all entry points read their arguments from the stack and are called as
+normal C functions (`adpcm68k/ADPCMDecoder68000.h`). It is assembled with vasm (`vasmm68k_mot` in
+the toolchain).
+The result is bit-exact against the C decoder (`AMIGA_ADPCM_CHECK`, 2,500 blocks in UAE).
+WS-SND1 (ten 8-bit effects) is decoded by the existing C code.
 
-Flaggor: `AMIGA_SOUND=0` stänger av ljudet, `AMIGA_SOUND_STATS=1` loggar buffertar per
-sekund, antal samtidiga ljud, toppnivå och klippta sampel var femte sekund,
-`AMIGA_ADPCM_CHECK=1` avkodar varje block även med C-koden och jämför.
+Switches: `AMIGA_SOUND=0` turns the sound off, `AMIGA_SOUND_STATS=1` logs buffers per second,
+the number of simultaneous sounds, peak level and clipped samples every five seconds,
+`AMIGA_ADPCM_CHECK=1` also decodes every block with the C code and compares.
 
-Felsökning av sparade spel: `AMIGA_SAVE=<bildruta>` sparar till plats 1 i ett uppdrag,
-listar sparfilerna som laddningsdialogen gör och laddar plats 1 igen, och loggar varje steg.
-Sparfilerna heter `savegame.NNN` och ligger bredvid spelet (`PROGDIR:`).
+Debugging saved games: `AMIGA_SAVE=<frame>` saves to slot 1 in a mission, lists the save files as
+the load dialog does and loads slot 1 again, and logs every step. The save files are called
+`savegame.NNN` and are next to the game (`PROGDIR:`).
 
-## Videor
+## Videos
 
-DOS-skivornas filmer ligger i `disk1/MOVIES.MIX` (GDI, 64 filmer, 425 MB) och
-`disk2/MOVIES.MIX` (Nod, 60 filmer, 409 MB, 21 av dem samma som på skiva 1) bredvid spelet,
-lokalt i `data-dos/disk1/` och `data-dos/disk2/` (utplockade ur ISO:erna, se
-`amiga/ORIGINAL-FILES.md`). `init.cpp` registrerar båda arkiven om de finns, så varje film
-hittas på den skiva som har den, utan skivbyte. En film som saknas hoppas över:
-`Play_Movie` frågar först `Amiga_Movie_Available`, så skärmen tonas inte ens ner.
+The DOS discs' videos are in `disk1/MOVIES.MIX` (GDI, 64 videos, 425 MB) and `disk2/MOVIES.MIX`
+(Nod, 60 videos, 409 MB, 21 of them the same as on disc 1) next to the game, locally in
+`data-dos/disk1/` and `data-dos/disk2/` (taken out of the ISOs, see `amiga/ORIGINAL-FILES.md`).
+`init.cpp` registers both archives if they are there, so each video is found on the disc that has
+it, without swapping discs. A missing video is skipped: `Play_Movie` first asks
+`Amiga_Movie_Available`, so the screen is not even faded out.
 
-Filmerna är 320×156 (en 320×200) i 15 bilder/s med 22 050 Hz IMA ADPCM-ljud (en i stereo,
-mixas ner), i snitt 147 KB/s och högst 183 KB/s från disken. Westwoods spelare
-(`vqaloader`, `vqadrawer`, `vqatask`) läser i förväg till en kö på 6 bilder
-(`NumFrameBufs`), och bilden ritas 1:1 i `SysMemPage`. Ändringar för Amigan:
+The videos are 320×156 (one 320×200) at 15 frames/s with 22,050 Hz IMA ADPCM sound (one in
+stereo, mixed down), on average 147 KB/s and at most 183 KB/s from disk. Westwood's player
+(`vqaloader`, `vqadrawer`, `vqatask`) reads ahead into a queue of 6 frames (`NumFrameBufs`), and
+the picture is drawn 1:1 in `SysMemPage`. Changes for the Amiga:
 
-- **Kön håller avkodade bilder**: varje köplats har en egen bild (320×156, ca 49 KB, 6
-  platser ≈ 300 KB fast RAM). Läsaren avkodar bilden (codebook, pekare, `UnVQ`) direkt när
-  den lästs in (`VQA_DecodeFrame` i `vqadrawer.cpp`), så en bild som är dyr att avkoda tas
-  upp av kön precis som en långsam diskläsning. Ritsteget gör bara palett, C2P och
-  buffertbyte. `debug.log`: "Video decoding: n frames, x ms per frame" (de första ~6 bilderna
-  läses redan i `VQA_Open` och räknas inte). I FS-UAE ca 1 ms per bild, på A1200 7 ms.
-- **Egen C2P för video** (`Amiga_Video_*` i `amiga_screen.c`): filmens rader (156 av 200)
-  går med Kalms helskärmsrutin `c2p1x1_8_c5_040` (`common/kalmsc2p`, public domain, för
-  040/060, ändrad till stackargument) direkt från köns avkodade bild till den dolda bitmappen,
-  som visas från nästa vertical blank (ChangeScreenBuffer, som sidvalet). Ingen jämförelse
-  med förra bilden, ingen kopia till `SeenBuff`, ingen pekare. Den vanliga visningen står
-  still under filmen; efteråt får `SeenBuff` sista bilden. Kräver 320 bredd, bitplan efter
-  varandra utan radutfyllnad och två bitmappar, annars går bilderna den vanliga vägen.
-  `AMIGA_VIDEO_C2P_OFF=1` stänger av den. `debug.log`: "Video C2P: n frames, x ms C2P and
-  y ms waiting for the bitmap per frame". I FS-UAE 1,6–1,8 ms per bild, på A1200 12–16 ms.
+- **The queue holds decoded frames**: each queue slot has its own picture (320×156, about 49 KB,
+  6 slots ≈ 300 KB of fast RAM). The loader decodes the frame (codebook, pointers, `UnVQ`) as
+  soon as it has been read (`VQA_DecodeFrame` in `vqadrawer.cpp`), so a frame that is expensive
+  to decode is absorbed by the queue just like a slow disk read. The drawing step only does the
+  palette, the C2P and the buffer swap. `debug.log`: "Video decoding: n frames, x ms per frame"
+  (the first ~6 frames are already read in `VQA_Open` and are not counted). In FS-UAE about 1 ms
+  per frame, on the A1200 7 ms.
+- **Own C2P for video** (`Amiga_Video_*` in `amiga_screen.c`): the video's rows (156 of 200) go
+  with Kalms' full-screen routine `c2p1x1_8_c5_040` (`common/kalmsc2p`, public domain, for
+  040/060, changed to stack arguments) straight from the queue's decoded frame to the hidden
+  bitmap, which is shown from the next vertical blank (ChangeScreenBuffer, as in the side
+  selection). No comparison with the last frame, no copy to `SeenBuff`, no pointer. The normal
+  display stands still during the video; afterwards `SeenBuff` gets the last frame. Needs a width
+  of 320, bitplanes after each other without row padding, and two bitmaps; otherwise the frames
+  go the normal way. `AMIGA_VIDEO_C2P_OFF=1` turns it off. `debug.log`: "Video C2P: n frames,
+  x ms C2P and y ms waiting for the bitmap per frame". In FS-UAE 1.6–1.8 ms per frame, on the
+  A1200 12–16 ms.
 
-- **Ljudet** (`vqaaudio_amiga.cpp`): ljudet ur kön flyttas i block om 1024 sampel till ett
-  eget spår i Paula-mixern med upp till 48 block (`Amiga_Sound_Set_Queue`), så det spelas
-  vidare i ljudavbrottet medan spelaren läser från disken. Videons klocka är antalet sampel
-  som mixats från spåret, minus mixerns fördröjning (1,5 buffert). Tar kön slut stannar
-  klockan med ljudet, och bilderna väntar i stället för att glida isär. Utan ljud
-  (`AMIGA_SOUND=0`) går klockan på en 60 Hz-timer.
-- **Överhoppning:** `VQACFGF_NOSKIP` är avslaget, så bilder hoppas över om de kommer efter
-  ljudet.
-- **Laddningsrutan:** logofilmen spelas medan spelet laddar, och så länge laddningsrutan
-  visas går inga bildrutor till skärmen (svart bild, men ljud). Visades rutan igen efter
-  filmen blev menyn svart: rutans palett låg kvar. När filmarkiven finns slås rutan därför
-  av helt när de registreras (`Amiga_Loading_Off`); stegen loggas fortfarande.
-- **Slutet av filmen:** `VQA_Play` slutade när läsningen nådde filslutet och tappade
-  bilderna i kön. På Amigan ritas de först.
-- **Loggen:** efter varje film skriver `debug.log` "Video X.VQA: n frames, n drawn,
-  n skipped, t ms", och varje gång bilder hoppas över "Video: skipped n frames (a-b),
-  wanted frame c at t/60 s" (`vqadrawer.cpp`).
+- **The sound** (`vqaaudio_amiga.cpp`): the sound from the queue is moved in blocks of 1024
+  samples to a track of its own in the Paula mixer with up to 48 blocks
+  (`Amiga_Sound_Set_Queue`), so it keeps playing in the audio interrupt while the player reads
+  from disk. The video's clock is the number of samples mixed from the track, minus the mixer's
+  latency (1.5 buffers). If the queue runs out, the clock stops with the sound, and the frames
+  wait instead of drifting apart. Without sound (`AMIGA_SOUND=0`) the clock runs on a 60 Hz
+  timer.
+- **Skipping:** `VQACFGF_NOSKIP` is off, so frames are skipped if they fall behind the sound.
+- **The loading box:** the logo video plays while the game loads, and as long as the loading box
+  is shown no frames go to the screen (black picture, but sound). If the box was shown again after
+  the video, the menu became black: the box's palette was left. When the video archives are there,
+  the box is therefore turned off completely when they are registered (`Amiga_Loading_Off`); the
+  steps are still logged.
+- **The end of the video:** `VQA_Play` ended when reading reached the end of the file and dropped
+  the frames in the queue. On the Amiga they are drawn first.
+- **The log:** after each video `debug.log` writes "Video X.VQA: n frames, n drawn, n skipped,
+  t ms", and every time frames are skipped "Video: skipped n frames (a-b), wanted frame c at
+  t/60 s" (`vqadrawer.cpp`).
 
-Logofilmen spelas vid varje start och introt vid första starten (paketet skriver
-`PlayIntro=yes` när filmerna är med; spelet skriver själv tillbaka `no`). `uae-game.ts`
-skriver `PlayIntro=no`. Vid `AMIGA_START` spelas filmerna bara med `AMIGA_VIDEO=1`.
-Provat i FS-UAE: LOGO 418 av 418 bilder på 27,9 s, LANDING 156 av 156, ingen överhoppad;
-bilderna är rätt.
+The logo video plays at every start and the intro at the first start (the package writes
+`PlayIntro=yes` when the videos are included; the game writes back `no` itself). `uae-game.ts`
+writes `PlayIntro=no`. With `AMIGA_START` the videos only play with `AMIGA_VIDEO=1`.
+Tried in FS-UAE: LOGO 418 of 418 frames in 27.9 s, LANDING 156 of 156, none skipped; the
+pictures are right.
 
-**A1200** (2026-12-16, Blizzard 1260, data på SD-kort, `build-m68k/a1200-logs/run-video1`):
-LOGO, sidvalets genomgång och LANDING i 14,8 bilder/s utan överhoppade bilder (avbrutna med
-Esc). Avkodning 6,8–7,5 ms och C2P 12,3–15,7 ms per bild (cirka 50 KB till chip-RAM, ungefär
-4 MB/s), väntan på bitmappen under 0,1 ms: cirka 20 av 67 ms per bild. Ljudet lät bra
-(användarens omdöme).
+**A1200** (2026-12-16, Blizzard 1260, data on an SD card, `build-m68k/a1200-logs/run-video1`):
+LOGO, the side selection's briefing and LANDING at 14.8 frames/s without skipped frames (stopped
+with Esc). Decoding 6.8–7.5 ms and C2P 12.3–15.7 ms per frame (about 50 KB to chip RAM, roughly
+4 MB/s), waiting for the bitmap under 0.1 ms: about 20 of 67 ms per frame. The sound was good
+(the user's judgement).

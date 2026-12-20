@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 430" font-family="Helvetica, Arial, sans-serif" font-size="12">
   <!-- Scale: x = 170 + 10 * ms. Example times, roughly as the A1200 log run23 (blitter scroll, autoscroll). -->
   <rect x="0" y="0" width="1100" height="430" fill="#ffffff"/>
-  <text x="20" y="24" font-size="15" font-weight="bold">Spelskärmen över tid, en speltick (exempel, A1200, kartan rullar)</text>
+  <text x="20" y="24" font-size="15" font-weight="bold">The game screen over time, one game tick (example, A1200, map scrolling)</text>
 
   <!-- time axis -->
   <g stroke="#cccccc">
@@ -20,13 +20,13 @@
 
   <!-- lane labels -->
   <g font-weight="bold">
-    <text x="20" y="72">Speltick (timer)</text>
-    <text x="20" y="117">VBlank-avbrott</text>
-    <text x="20" y="162">Huvudtasken</text>
-    <text x="20" y="207">Blittern</text>
-    <text x="20" y="252">Ljudavbrott</text>
-    <text x="20" y="297">Skärmen visar</text>
-    <text x="20" y="342">Tickens bild</text>
+    <text x="20" y="72">Game tick (timer)</text>
+    <text x="20" y="117">VBlank interrupt</text>
+    <text x="20" y="162">Main task</text>
+    <text x="20" y="207">Blitter</text>
+    <text x="20" y="252">Audio interrupt</text>
+    <text x="20" y="297">Screen shows</text>
+    <text x="20" y="342">Tick's picture</text>
   </g>
   <g stroke="#eeeeee"><line x1="20" y1="88" x2="1080" y2="88"/><line x1="20" y1="133" x2="1080" y2="133"/>
     <line x1="20" y1="178" x2="1080" y2="178"/><line x1="20" y1="223" x2="1080" y2="223"/>
@@ -46,9 +46,9 @@
     <polygon points="1050,101 1044,123 1056,123"/>
   </g>
   <text x="262" y="117" fill="#2471a3">signal</text>
-  <text x="462" y="117" fill="#2471a3">signal (ligger kvar)</text>
-  <text x="662" y="117" fill="#2471a3">byte A→B</text>
-  <text x="862" y="117" fill="#2471a3">signal (ligger kvar)</text>
+  <text x="462" y="117" fill="#2471a3">signal (stays set)</text>
+  <text x="662" y="117" fill="#2471a3">swap A→B</text>
+  <text x="862" y="117" fill="#2471a3">signal (stays set)</text>
 
   <!-- main task -->
   <g stroke="#ffffff" stroke-width="1">
@@ -64,43 +64,43 @@
     <rect x="845" y="145" width="225" height="26" fill="#27ae60"/>
   </g>
   <g fill="#ffffff" font-size="11">
-    <text x="190" y="162">Map.Render (ritar kartan i chunky)</text>
+    <text x="190" y="162">Map.Render (draws the map in chunky)</text>
     <text x="484" y="162">Logic</text>
     <text x="552" y="162">Show: C2P</text>
-    <text x="664" y="162" fill="#333333">skip, sedan Wait()</text>
+    <text x="664" y="162" fill="#333333">skip, then Wait()</text>
     <text x="852" y="162">Map.Render …</text>
   </g>
 
   <!-- blitter: scroll blit started early in Map.Render -->
   <rect x="200" y="190" width="120" height="26" fill="#16a085"/>
-  <text x="204" y="207" fill="#ffffff" font-size="11">flytt A→B</text>
+  <text x="204" y="207" fill="#ffffff" font-size="11">move A→B</text>
   <rect x="870" y="190" width="120" height="26" fill="#16a085"/>
-  <text x="874" y="207" fill="#ffffff" font-size="11">flytt B→A</text>
+  <text x="874" y="207" fill="#ffffff" font-size="11">move B→A</text>
 
   <!-- audio interrupt every 46 ms -->
   <rect x="270" y="235" width="10" height="26" fill="#7f8c8d"/>
   <rect x="730" y="235" width="10" height="26" fill="#7f8c8d"/>
-  <text x="286" y="252" fill="#555555">mixar nästa 1024 sampel</text>
-  <text x="746" y="252" fill="#555555">mixar</text>
+  <text x="286" y="252" fill="#555555">mixes the next 1024 samples</text>
+  <text x="746" y="252" fill="#555555">mixes</text>
 
   <!-- shown buffer -->
   <rect x="170" y="280" width="480" height="26" fill="#f5cba7"/>
   <rect x="650" y="280" width="420" height="26" fill="#aed6f1"/>
-  <text x="176" y="297">buffert A: förra tickens bild</text>
-  <text x="656" y="297">buffert B: tick n (kvar tills nästa flytt visas)</text>
+  <text x="176" y="297">buffer A: previous tick's picture</text>
+  <text x="656" y="297">buffer B: tick n (until the next move is shown)</text>
 
   <!-- latency arrow -->
   <line x1="170" y1="330" x2="646" y2="330" stroke="#333333" stroke-width="1.5"/>
   <polygon points="650,330 640,325 640,335" fill="#333333"/>
-  <text x="200" y="346" fill="#333333">läget vid tick n syns från VBlanken efter C2P:n, här 48 ms senare</text>
+  <text x="200" y="346" fill="#333333">the state at tick n shows from the VBlank after the C2P, here 48 ms later</text>
 
   <!-- legend -->
   <g font-size="11">
-    <rect x="20" y="404" width="12" height="12" fill="#8e44ad"/><text x="36" y="414">Map.Input / input vid VBlank</text>
+    <rect x="20" y="404" width="12" height="12" fill="#8e44ad"/><text x="36" y="414">Map.Input / input at VBlank</text>
     <rect x="210" y="404" width="12" height="12" fill="#27ae60"/><text x="226" y="414">Map.Render</text>
     <rect x="310" y="404" width="12" height="12" fill="#d35400"/><text x="326" y="414">Logic.AI, Queue_AI, Call_Back</text>
     <rect x="510" y="404" width="12" height="12" fill="#2471a3"/><text x="526" y="414">Video_Render_Frame (C2P)</text>
-    <rect x="700" y="404" width="12" height="12" fill="#bdc3c7"/><text x="716" y="414">sover i Wait()</text>
-    <rect x="820" y="404" width="12" height="12" fill="#16a085"/><text x="836" y="414">blittning (DMA, parallellt)</text>
+    <rect x="700" y="404" width="12" height="12" fill="#bdc3c7"/><text x="716" y="414">sleeps in Wait()</text>
+    <rect x="820" y="404" width="12" height="12" fill="#16a085"/><text x="836" y="414">blitting (DMA, in parallel)</text>
   </g>
 </svg>

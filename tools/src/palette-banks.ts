@@ -37,21 +37,21 @@ const to8 = (v: number) => (v << 2) | (v >> 4);
 const css = (c: Rgb) => `rgb(${to8(c[0])},${to8(c[1])},${to8(c[2])})`;
 
 function lock(i: number): string {
-  if (i < 16) return "kod (ColorType)";
-  if (i >= 32 && i <= 38) return "vatten (cyklar)";
-  if (i === 255) return "pulserar";
-  if (i >= 176 && i <= 191) return "husfärg";
-  if ([140, 141, 159, 167].includes(i)) return "kod (CC_*)";
+  if (i < 16) return "code (ColorType)";
+  if (i >= 32 && i <= 38) return "water (cycles)";
+  if (i === 255) return "pulses";
+  if (i >= 176 && i <= 191) return "house color";
+  if ([140, 141, 159, 167].includes(i)) return "code (CC_*)";
   return "";
 }
 
-/** "svart", "vit", "grå" or "" for a 6-bit colour. */
+/** "black", "white", "grey" or "" for a 6-bit colour. */
 function tone(c: Rgb): string {
   const spread = Math.max(...c) - Math.min(...c);
   const max = Math.max(...c);
-  if (max <= 2) return "svart";
-  if (Math.min(...c) >= 61) return "vit";
-  return spread <= 2 ? "grå" : "";
+  if (max <= 2) return "black";
+  if (Math.min(...c) >= 61) return "white";
+  return spread <= 2 ? "grey" : "";
 }
 
 interface Entry {
@@ -77,14 +77,14 @@ const banks = Array.from({ length: 16 }, (_, b) => {
     bank: b,
     fixed: count((e) => e.fixed),
     locked: count((e) => e.lock !== ""),
-    black: es.filter((e) => e.tone === "svart").map((e) => e.i),
-    white: es.filter((e) => e.tone === "vit").map((e) => e.i),
-    grey: es.filter((e) => e.tone === "grå").map((e) => e.i),
+    black: es.filter((e) => e.tone === "black").map((e) => e.i),
+    white: es.filter((e) => e.tone === "white").map((e) => e.i),
+    grey: es.filter((e) => e.tone === "grey").map((e) => e.i),
   };
   lines.push(
     `bank ${String(b).padStart(2)} (${String(b * 16).padStart(3)}-${String(b * 16 + 15).padStart(3)}): ` +
-      `fasta ${String(s.fixed).padStart(2)}, låsta ${String(s.locked).padStart(2)}, ` +
-      `svart [${s.black.join(" ")}] vit [${s.white.join(" ")}] grå ${s.grey.length} [${s.grey.join(" ")}]`,
+      `fixed ${String(s.fixed).padStart(2)}, locked ${String(s.locked).padStart(2)}, ` +
+      `black [${s.black.join(" ")}] white [${s.white.join(" ")}] grey ${s.grey.length} [${s.grey.join(" ")}]`,
   );
   return s;
 });
@@ -95,33 +95,33 @@ const cell = (e: Entry) => {
     ? css(e.colours[0])
     : `linear-gradient(to bottom, ${e.colours.map((c, k) => `${css(c)} ${k * 33.4}%, ${css(c)} ${(k + 1) * 33.3}%`).join(", ")})`;
   const v = e.colours[0].map((x) => String(x)).join(",");
-  const tags = [e.fixed ? "" : "terräng", e.lock, e.tone].filter(Boolean).join(" · ");
+  const tags = [e.fixed ? "" : "theater", e.lock, e.tone].filter(Boolean).join(" · ");
   const cls = [e.lock ? "lock" : "", e.tone ? "tone" : "", e.fixed ? "" : "var"].join(" ");
-  return `<td class="${cls}" title="${e.i}: ${v}"><div class="sw" style="background:${bg}"></div><b>${e.i}</b><br><span>${e.fixed ? v : "T/Ö/V"}</span><br><i>${tags}</i></td>`;
+  return `<td class="${cls}" title="${e.i}: ${v}"><div class="sw" style="background:${bg}"></div><b>${e.i}</b><br><span>${e.fixed ? v : "T/D/W"}</span><br><i>${tags}</i></td>`;
 };
 
-const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Palettbanker</title><style>
+const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Palette banks</title><style>
 body{font-family:Helvetica,Arial,sans-serif;margin:16px;background:#fafafa;color:#222}
 table{border-collapse:collapse}td{border:1px solid #ccc;padding:3px;width:62px;vertical-align:top;font-size:10px;text-align:center;background:#fff}
 td.lock{background:#fde2e2}td.tone{outline:2px solid #2471a3;outline-offset:-2px}td.var{background:#eee}
 th{font-size:11px;text-align:left;padding:4px 8px;white-space:nowrap;background:#f0f0f0;border:1px solid #ccc}
 .sw{height:22px;border:1px solid #000;margin-bottom:2px}span{color:#666}i{color:#a33;font-style:normal}
 </style></head><body>
-<h2>Spelets paletter i 16-färgsbanker (DOS-data)</h2>
-<p>Varje rad är en bank: register bank·16 till bank·16+15. Siffrorna är VGA-värden 0–63.<br>
-Grå bakgrund: färgen skiljer mellan tempererad, öken och vinter (rutan visar alla tre). Rosa: koden eller
-spelet låser färgen. Blå ram: svart, vit eller grå (högst 2 stegs skillnad mellan kanalerna).<br>
-För en sprite är plats 0 i banken genomskinlig, så pekaren kan använda de 15 övriga.</p>
+<h2>The game's palettes in 16-color banks (DOS data)</h2>
+<p>Each row is a bank: registers bank·16 to bank·16+15. The numbers are VGA values 0–63.<br>
+Grey background: the color differs between temperate, desert and winter (the box shows all three). Pink: the code or
+the game locks the color. Blue frame: black, white or grey (at most 2 steps of difference between the channels).<br>
+For a sprite, slot 0 of the bank is transparent, so the pointer can use the other 15.</p>
 <table>${banks
   .map(
     (b) =>
-      `<tr><th>Bank ${b.bank}<br>${b.bank * 16}–${b.bank * 16 + 15}<br>fasta ${b.fixed}/16<br>låsta ${b.locked}<br>` +
-      `svart ${b.black.length}, vit ${b.white.length}<br>grå ${b.grey.length}</th>` +
+      `<tr><th>Bank ${b.bank}<br>${b.bank * 16}–${b.bank * 16 + 15}<br>fixed ${b.fixed}/16<br>locked ${b.locked}<br>` +
+      `black ${b.black.length}, white ${b.white.length}<br>grey ${b.grey.length}</th>` +
       entries.slice(b.bank * 16, b.bank * 16 + 16).map(cell).join("") +
       "</tr>",
   )
   .join("\n")}</table>
-<h3>Sammanfattning</h3><pre>${lines.join("\n")}</pre>
+<h3>Summary</h3><pre>${lines.join("\n")}</pre>
 </body></html>`;
 writeFileSync(outPath, html);
 console.log(`wrote ${outPath}`);
