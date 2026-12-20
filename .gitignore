@@ -1,4 +1,30 @@
+# Vanilla Conquer
 /build*
 /CMakeUserPresets.json
 /.cache
 /.vscode
+
+# Amiga port
+# Speldata och referensbilder från EA – får inte checkas in
+ref/
+*.MIX
+*.mix
+mockup-view.html
+
+data/
+data-dos/
+dos-pc/
+dos-pc-rand/
+*.exe
+*.iso
+*.ISO
+tools/out/
+
+# Bygg
+build/
+build-*/
+*.o
+*.a
+node_modules/
+
+.DS_Store
