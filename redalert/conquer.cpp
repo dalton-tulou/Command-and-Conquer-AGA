@@ -1713,6 +1713,23 @@ bool Main_Loop()
     int y;
     int framedelay;
 
+#ifdef AMIGA_PROTO
+    /* Debug: AMIGA_SIDEBAR=1 opens the sidebar once when the mission starts. */
+    static bool amiga_sidebar_done = false;
+    if (!amiga_sidebar_done && getenv("AMIGA_SIDEBAR")) {
+        amiga_sidebar_done = true;
+        Map.SidebarClass::Activate(1);
+    }
+#endif
+#ifdef AMIGA_PROTO
+    /* Debug: AMIGA_MSGBOX=1 shows a message box with an OK button once, after 60 frames. */
+    static bool amiga_msgbox_done = false;
+    if (!amiga_msgbox_done && getenv("AMIGA_MSGBOX") && Frame > 60) {
+        amiga_msgbox_done = true;
+        WWMessageBox().Process("Amiga test: a message box with a button.", TXT_OK, TXT_NONE, TXT_NONE, true);
+    }
+#endif
+
     Mono_Set_Cursor(0, 0);
 
     if (!GameActive)
@@ -2430,6 +2447,11 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn, bool immediate)
         **	Reset the anim control structure.
         */
         Anim_Init();
+#ifdef __amigaos__
+        /* The 320x200 picture centred in the 256 rows, as the menus. */
+        int amiga_view_rows = Amiga_Screen_View_H();
+        AMIGA_GAME_VIEW(false);
+#endif
 
         /*
         **	Prepare to play a movie. First hide the mouse and stop any score that is playing.
@@ -2535,6 +2557,9 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn, bool immediate)
             BlackPalette.Adjust(0xFF);
             BlackPalette.Set();
         }
+#ifdef __amigaos__
+        Amiga_Screen_Set_View(amiga_view_rows > 200 ? 0 : 200);
+#endif
         Show_Mouse();
     }
 #endif

@@ -370,6 +370,11 @@ int main(int argc, char* argv[])
             RESFACTOR = 1;
             ScreenWidth = 320;
             ScreenHeight = 200;
+#ifdef __amigaos__
+            if (Amiga_Pal) {
+                ScreenHeight = 256; // The map gets the extra rows; see AMIGA_GAME_VIEW.
+            }
+#endif
         }
 #endif
         Set_Resfactor_Globals(RESFACTOR);

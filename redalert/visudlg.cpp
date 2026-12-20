@@ -46,7 +46,7 @@ int VisualControlsClass::Init(void)
     OptionWidth = 216 * factor;  // Width of dialog box.
     OptionHeight = 122 * factor; // Height of dialog box.
     OptionX = ((SeenBuff.Get_Width() - OptionWidth) / 2);
-    OptionY = ((SeenBuff.Get_Height() - OptionHeight) / 2);
+    OptionY = ((DIALOG_SCREEN_H() - OptionHeight) / 2);
     TextX = OptionX + (28 * factor);
     TextY = OptionY + (30 * factor);
     SliderX = OptionX + (105 * factor);

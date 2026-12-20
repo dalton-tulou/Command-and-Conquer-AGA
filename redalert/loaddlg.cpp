@@ -117,7 +117,7 @@ int LoadOptionsClass::Process(void)
     int d_dialog_w = 250 * factor;                             // dialog width
     int d_dialog_h = 156 * factor;                             // dialog height
     int d_dialog_x = (SeenBuff.Get_Width() - d_dialog_w) / 2;  // centered x-coord
-    int d_dialog_y = (SeenBuff.Get_Height() - d_dialog_h) / 2; // centered y-coord
+    int d_dialog_y = (DIALOG_SCREEN_H() - d_dialog_h) / 2; // centered y-coord
     int d_dialog_cx = d_dialog_x + (d_dialog_w / 2);           // coord of x-center
     int d_txt8_h = 11 * factor;                                // ht of 8-pt text
     int d_margin = 7 * factor;                                 // margin width/height

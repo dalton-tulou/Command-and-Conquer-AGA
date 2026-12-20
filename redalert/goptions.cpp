@@ -163,7 +163,7 @@ void GameOptionsClass::Process(void)
 #else
         if (index < 5) {
 #endif
-            y = (SeenBuff.Get_Height() - OptionHeight) / 2 + ButtonY + ((OButtonHeight + 2) * index);
+            y = (DIALOG_SCREEN_H() - OptionHeight) / 2 + ButtonY + ((OButtonHeight + 2) * index);
         } else {
             y = OptionY + ButtonResumeY;
         }
@@ -592,7 +592,7 @@ void GameOptionsClass::Adjust_Variables_For_Resolution(void)
     OptionHeight = 100 * RESFACTOR;
 #endif
     OptionX = ((SeenBuff.Get_Width() - OptionWidth) / 2);
-    OptionY = ((SeenBuff.Get_Height() - OptionHeight) / 2);
+    OptionY = ((DIALOG_SCREEN_H() - OptionHeight) / 2);
     ButtonWidth = 130 * RESFACTOR;
     OButtonHeight = 9 * RESFACTOR;
     CaptionYPos = 5 * RESFACTOR;

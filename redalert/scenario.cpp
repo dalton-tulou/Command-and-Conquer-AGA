@@ -417,6 +417,7 @@ bool Start_Scenario(char* name, bool briefing)
     ** Set the options values, since the palette has been initialized by Read_Scenario
     */
     Options.Set();
+    AMIGA_GAME_VIEW(true);
 
     return (true);
 }

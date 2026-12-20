@@ -1022,6 +1022,7 @@ bool Load_Game(const char* file_name)
         Rule.IsSmartDefense = true;
     }
 
+    AMIGA_GAME_VIEW(true); // Loaded from the menu: the map gets the whole PAL screen.
     return (true);
 }
 
