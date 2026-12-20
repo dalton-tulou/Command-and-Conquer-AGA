@@ -759,10 +759,46 @@ void SidebarClass::Draw_It(bool complete)
             ** The sidebar shape is too big in 640x400 so it needs to be drawn in three chunks.
             */
             CC_Draw_Shape(SidebarShape, 0, SIDE_X * RESFACTOR, 8 * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
+#ifdef AMIGA_PROTO
+            /*
+            ** The middle piece only covers four rows. Repeat it further down for the
+            ** extra rows, then put the original middle and the bottom piece (with the
+            ** arrows) in place.
+            */
+            {
+                int extra = (StripClass::MAX_VISIBLE - 4) * StripClass::OBJECT_HEIGHT;
+                /*
+                ** The left edge of the middle piece holds the top of the power bar; leave
+                ** that column out of the copy, the power bar is drawn longer instead.
+                */
+                int saved[4];
+                for (int i = 0; i < 4; i++) {
+                    saved[i] = WindowList[WINDOW_CUSTOM][i];
+                }
+                int skip = 10 * RESFACTOR;
+                WindowList[WINDOW_CUSTOM][WINDOWX] = SIDE_X * RESFACTOR + skip;
+                WindowList[WINDOW_CUSTOM][WINDOWY] = (8 + 80 + extra) * RESFACTOR;
+                WindowList[WINDOW_CUSTOM][WINDOWWIDTH] = SIDE_WIDTH * RESFACTOR - skip;
+                WindowList[WINDOW_CUSTOM][WINDOWHEIGHT] = 50 * RESFACTOR;
+                CC_Draw_Shape(SidebarMiddleShape, shape, -skip, 0, WINDOW_CUSTOM, SHAPE_WIN_REL);
+                for (int i = 0; i < 4; i++) {
+                    WindowList[WINDOW_CUSTOM][i] = saved[i];
+                }
+                CC_Draw_Shape(
+                    SidebarMiddleShape, shape, SIDE_X * RESFACTOR, (8 + 80) * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
+                CC_Draw_Shape(SidebarBottomShape,
+                              shape,
+                              SIDE_X * RESFACTOR,
+                              (8 + 80 + 50 + extra) * RESFACTOR,
+                              WINDOW_MAIN,
+                              SHAPE_WIN_REL);
+            }
+#else
             CC_Draw_Shape(
                 SidebarMiddleShape, shape, SIDE_X * RESFACTOR, (8 + 80) * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
             CC_Draw_Shape(
                 SidebarBottomShape, shape, SIDE_X * RESFACTOR, (8 + 80 + 50) * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
+#endif
 
             Repair.Draw_Me(true);
             Upgrade.Draw_Me(true);
@@ -1633,6 +1669,18 @@ void SidebarClass::StripClass::Draw_It(bool complete)
         ** New sidebar needs to be drawn not filled
         */
         if (BuildableCount < MAX_VISIBLE) {
+#ifdef AMIGA_PROTO
+            /*
+            ** The empty-strip art covers four rows; repeat it lower down for the extra rows.
+            */
+            CC_Draw_Shape(LogoShapes,
+                          ID,
+                          X + (2 * RESFACTOR),
+                          Y + (MAX_VISIBLE - 4) * OBJECT_HEIGHT * RESFACTOR,
+                          WINDOW_MAIN,
+                          SHAPE_WIN_REL | SHAPE_NORMAL,
+                          0);
+#endif
             CC_Draw_Shape(LogoShapes, ID, X + (2 * RESFACTOR), Y, WINDOW_MAIN, SHAPE_WIN_REL | SHAPE_NORMAL, 0);
         }
 

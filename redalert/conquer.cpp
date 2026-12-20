@@ -86,6 +86,9 @@
 #include "common/settings.h"
 #include "common/winasm.h"
 #include "common/amiga_stats.h"
+#ifdef __amigaos__
+#include "common/amiga_screen.h"
+#endif
 
 int RESFACTOR = 2;
 
@@ -1652,6 +1655,79 @@ FacingType KN_To_Facing(int input)
  *   01/04/1995 JLB : Created.                                                                 *
  *   03/06/1995 JLB : Fixed.                                                                   *
  *=============================================================================================*/
+#ifdef __amigaos__
+void Video_Render_Frame();
+extern WinTimerClass WindowsTimer;
+
+/*
+** Amiga: sleep in Wait() until the vertical blank or the game tick, instead of polling.
+** At each vertical blank the input is read, the map redrawn and the frame shown (as the
+** original loop below does on every pass); when the tick is due the loop ends and the
+** next game tick runs. The tick timer comes from the game's own frame timer.
+*/
+static void Sync_Delay(void)
+{
+    bool shown = false;
+    SpareTicks += FrameTimer();
+    while (FrameTimer()) {
+        unsigned flags;
+        {
+            AMIGA_TIME(AMIGA_T_SLEEP);
+            flags = Amiga_Sync_Wait(WindowsTimer.Amiga_Us_Until(FrameTimer()));
+        }
+        if (flags & AMIGA_SYNC_VBLANK) {
+            {
+                AMIGA_TIME(AMIGA_T_CYCLE);
+                Color_Cycle();
+            }
+            {
+                AMIGA_TIME(AMIGA_T_CBACK);
+                Call_Back();
+            }
+            if (SpecialDialog == SDLG_NONE) {
+                /*
+                ** The map is only redrawn here when something happened since the tick:
+                ** input, the mouse moved or a button is held, or the view scrolled (the
+                ** mouse at the screen edge). Units only move in the game tick, which
+                ** redraws the map anyway; redrawing at every vertical blank cost 8-18 ms
+                ** each on the A1200. Animated parts of the sidebar follow the tick.
+                */
+                static int last_mx = -1, last_my = -1;
+                bool changed;
+                {
+                    AMIGA_TIME(AMIGA_T_LINPUT);
+                    COORDINATE view = Map.TacticalCoord;
+                    WWMouse->Erase_Mouse(&HidPage, true);
+                    KeyNumType input = KN_NONE;
+                    int x, y;
+                    WWMouse->Erase_Mouse(&HidPage, false);
+                    Map.Input(input, x, y);
+                    if (input) {
+                        Keyboard_Process(input);
+                    }
+                    int mx = Get_Mouse_X(), my = Get_Mouse_Y();
+                    changed = input != KN_NONE || mx != last_mx || my != last_my || view != Map.TacticalCoord
+                              || Keyboard->Down(KN_LMOUSE) || Keyboard->Down(KN_RMOUSE);
+                    last_mx = mx;
+                    last_my = my;
+                }
+                if (changed) {
+                    AMIGA_TIME(AMIGA_T_LRENDR);
+                    Map.Render();
+                }
+            }
+            Video_Render_Frame();
+            shown = true;
+        }
+    }
+    Amiga_Sync_Cancel();
+    if (!shown) {
+        Video_Render_Frame(); /* the tick took longer than the wait: show it anyway */
+    }
+    Color_Cycle();
+    Call_Back();
+}
+#else
 static void Sync_Delay(void)
 {
     /*
@@ -1688,6 +1764,7 @@ static void Sync_Delay(void)
     Color_Cycle();
     Call_Back();
 }
+#endif
 
 /***********************************************************************************************
  * Main_Loop -- This is the main game loop (as a single loop).                                 *

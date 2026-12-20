@@ -48,6 +48,10 @@
 */
 void const* PowerClass::PowerShape;
 void const* PowerClass::PowerBarShape;
+#ifdef AMIGA_PROTO
+/* Extra height of the power bar in 320x200 data: the two extra sidebar rows. */
+#define AMIGA_POWER_EXTRA ((SidebarClass::StripClass::MAX_VISIBLE - 4) * SidebarClass::StripClass::OBJECT_HEIGHT)
+#endif
 int PowerClass::POWER_Y;
 int PowerClass::POWER_HEIGHT;
 
@@ -137,6 +141,12 @@ void PowerClass::One_Time(void)
     bool dosmode = (RESFACTOR == 1);
     POWER_Y = (dosmode) ? (88 + 9) : (7 + 70 + 13);
     POWER_HEIGHT = (dosmode) ? (80) : (200 - POWER_Y);
+#ifdef AMIGA_PROTO
+    /* The sidebar has two more rows (see StripClass::MAX_VISIBLE); the bar grows with it. */
+    if (dosmode) {
+        POWER_HEIGHT += AMIGA_POWER_EXTRA;
+    }
+#endif
     PowerButton.X = POWER_X * RESFACTOR;
     PowerButton.Y = POWER_Y * RESFACTOR;
     PowerButton.Width = (POWER_WIDTH * RESFACTOR) - 1;
@@ -182,13 +192,71 @@ void PowerClass::Draw_It(bool complete)
 
                 //				LogicPage->Fill_Rect(POWER_X, POWER_Y, POWER_X+POWER_WIDTH-1, POWER_Y+POWER_HEIGHT-1,
                 //LTGREY);
-                CC_Draw_Shape(PowerBarShape,
-                              0,
-                              240 * RESFACTOR,
-                              88 * RESFACTOR,
-                              WINDOW_MAIN,
-                              flags | SHAPE_NORMAL | SHAPE_WIN_REL,
-                              remap);
+#ifdef AMIGA_PROTO
+                if (dosmode) {
+                    /*
+                    ** The bar art covers four sidebar rows (rows 88-199: top 88-96, ladder
+                    ** 97-177 with a step every fifth row, bottom piece 178-199). Draw it,
+                    ** then stretch the ladder on screen: each step row is kept once and the
+                    ** rows between the steps are repeated, so the background shade runs
+                    ** smoothly over the longer bar and the bottom piece meets the arrows.
+                    */
+                    CC_Draw_Shape(PowerBarShape,
+                                  0,
+                                  240,
+                                  88,
+                                  WINDOW_MAIN,
+                                  flags | SHAPE_NORMAL | SHAPE_WIN_REL,
+                                  remap);
+                    enum
+                    {
+                        BAR_X = 240,
+                        BAR_W = 10,
+                        BAR_TOP = 88,
+                        LADDER = 97,
+                        STEPS = 16,
+                        BOTTOM = 178,
+                        BAR_END = 200
+                    };
+                    static unsigned char art[BAR_END - BAR_TOP][BAR_W];
+                    for (int y = BAR_TOP; y < BAR_END; y++) {
+                        for (int x = 0; x < BAR_W; x++) {
+                            art[y - BAR_TOP][x] = LogicPage->Get_Pixel(BAR_X + x, y);
+                        }
+                    }
+                    int gap = 4 + AMIGA_POWER_EXTRA / STEPS; /* rows between two steps */
+                    int dy = LADDER;
+                    for (int step = 0; step <= STEPS; step++) {
+                        int src = LADDER + step * 5;
+                        for (int x = 0; x < BAR_W; x++) {
+                            LogicPage->Put_Pixel(BAR_X + x, dy, art[src - BAR_TOP][x]);
+                        }
+                        dy++;
+                        if (step == STEPS) {
+                            break;
+                        }
+                        for (int i = 0; i < gap; i++) {
+                            int row = src + 1 + (i * 4) / gap;
+                            for (int x = 0; x < BAR_W; x++) {
+                                LogicPage->Put_Pixel(BAR_X + x, dy, art[row - BAR_TOP][x]);
+                            }
+                            dy++;
+                        }
+                    }
+                    for (int y = BOTTOM; y < BAR_END; y++, dy++) {
+                        for (int x = 0; x < BAR_W; x++) {
+                            LogicPage->Put_Pixel(BAR_X + x, dy, art[y - BAR_TOP][x]);
+                        }
+                    }
+                } else
+#endif
+                    CC_Draw_Shape(PowerBarShape,
+                                  0,
+                                  240 * RESFACTOR,
+                                  88 * RESFACTOR,
+                                  WINDOW_MAIN,
+                                  flags | SHAPE_NORMAL | SHAPE_WIN_REL,
+                                  remap);
                 if (!dosmode) {
                     /*
                     ** Hires power strip is too big to fit into a shape so it
@@ -244,6 +312,11 @@ void PowerClass::Draw_It(bool complete)
                         drain_height = (drain_height * (76 * RESFACTOR + 1)) / (53 * RESFACTOR + 1);
                     }
                     bottom = (175 * RESFACTOR) + 1;
+#ifdef AMIGA_PROTO
+                    if (dosmode) {
+                        bottom += AMIGA_POWER_EXTRA;
+                    }
+#endif
 
                     LogicPage->Fill_Rect(245 * RESFACTOR, bottom - power_height, 245 * RESFACTOR + 1, bottom, color2);
                     LogicPage->Fill_Rect(246 * RESFACTOR, bottom - power_height, 246 * RESFACTOR + 1, bottom, color1);
