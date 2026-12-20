@@ -101,4 +101,12 @@ unsigned Get_Video_Hardware_Capabilities();
 void Wait_Vert_Blank();
 void Set_DD_Palette(void* palette);
 
+#ifdef AMIGA_PROTO
+/*
+** Tells the Amiga screen that the tactical view (screen rect tx,ty,tw,th in game pixels)
+** was scrolled so that its content moved to show map pixels dx,dy further right/down.
+*/
+void Amiga_Note_Scroll(int dx, int dy, int tx, int ty, int tw, int th);
+#endif
+
 #endif // VIDEO_H

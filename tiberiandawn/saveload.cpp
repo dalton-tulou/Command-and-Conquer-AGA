@@ -526,6 +526,7 @@ bool Load_Game(const char* file_name)
     }
 #endif
 
+    AMIGA_GAME_VIEW(true); // Loaded from the menu: the map gets the whole PAL screen.
     Call_Back();
     return (true);
 }

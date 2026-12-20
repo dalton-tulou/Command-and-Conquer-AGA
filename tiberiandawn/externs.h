@@ -433,9 +433,20 @@ extern bool ShareAllyVisibility;
 extern bool Server; // Is this player acting as client or server
 
 #ifdef __amigaos__
+/*
+** Amiga, PAL DOS game: the map uses the whole 320x256 screen; the menus and full-screen
+** pictures (320x200) are shown centred with black borders. No effect on NTSC (320x200).
+*/
+extern "C" void Amiga_Screen_Set_View(int rows);
+#define AMIGA_GAME_VIEW(map) Amiga_Screen_Set_View((map) ? 0 : 200)
+/* Rows the dialogs are centred in: 200 in the PAL menus, otherwise the whole screen. */
+extern "C" int Amiga_Screen_View_H(void);
+#define DIALOG_SCREEN_H() Amiga_Screen_View_H()
 /* A timestamped line in debug.log, to see where loading a scenario takes its time. */
 #define AMIGA_LOAD_MARK(text) CCDebugString("Scenario load: " text "\n")
 #else
+#define AMIGA_GAME_VIEW(map)
+#define DIALOG_SCREEN_H() SeenBuff.Get_Height()
 #define AMIGA_LOAD_MARK(text)
 #endif
 

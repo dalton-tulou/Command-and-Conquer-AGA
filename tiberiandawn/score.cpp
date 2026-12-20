@@ -638,6 +638,7 @@ void ScoreClass::Presentation(void)
     Map.Override_Mouse_Shape(MOUSE_NORMAL);
     Theme.Queue_Song(THEME_WIN1);
 
+    AMIGA_GAME_VIEW(false);
     VisiblePage.Clear();
     PseudoSeenBuff->Clear();
     SysMemPage.Clear();
@@ -2030,6 +2031,7 @@ void Multi_Score_Presentation(void)
     TextPrintBuffer = new GraphicBufferClass(SeenBuff.Get_Width(), SeenBuff.Get_Height(), (void*)NULL);
     BlitList.Clear();
 
+    AMIGA_GAME_VIEW(false);
     SysMemPage.Clear();
     PseudoSeenBuff->Clear();
     HiddenPage.Clear();

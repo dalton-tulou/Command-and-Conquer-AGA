@@ -139,6 +139,15 @@ if(DSOUND)
     list(APPEND VANILLA_LIBS dsound)
 elseif(OPENAL)
     list(APPEND COMMONV_SRC soundio_common.cpp soundio_openal.cpp vqaaudio_openal.cpp)
+    # Kalms' c2p_rect (public domain), used by amiga_screen.c for the AGA screen.
+    set(KALMSC2P_OBJ "${CMAKE_CURRENT_BINARY_DIR}/c2p_rect.o")
+    add_custom_command(
+        OUTPUT "${KALMSC2P_OBJ}"
+        COMMAND "${AMIGA_VASM}" -quiet -Fhunk -m68060 -o "${KALMSC2P_OBJ}" "${CMAKE_CURRENT_SOURCE_DIR}/kalmsc2p/c2p_rect.s"
+        DEPENDS kalmsc2p/c2p_rect.s
+        COMMENT "Assembling Kalms c2p_rect"
+    )
+    set_source_files_properties("${KALMSC2P_OBJ}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 else()
     list(APPEND COMMONV_SRC soundio_null.cpp vqaaudio_null.cpp)
 endif()
@@ -148,6 +157,9 @@ if(DDRAW)
     list(APPEND VANILLA_LIBS ddraw)
 elseif(SDL2)
     list(APPEND COMMONV_SRC video_sdl2.cpp wwkeyboard_sdl2.cpp)
+elseif(SDL1 AND AMIGAOS)
+    # Native AGA screen and input; SDL 1.2 headers only give the VK_ key codes.
+    list(APPEND COMMONV_SRC video_amiga.cpp wwkeyboard_amiga.cpp amiga_screen.c amiga_version.c)
 elseif(SDL1)
     list(APPEND COMMONV_SRC video_sdl1.cpp wwkeyboard_sdl1.cpp)
 else()

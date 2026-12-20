@@ -63,7 +63,7 @@ int SoundControlsClass::Init(void)
     Option_Height = 146 * factor;
 
     Option_X = ((SeenBuff.Get_Width() - Option_Width) / 2);
-    Option_Y = (SeenBuff.Get_Height() - Option_Height) / 2;
+    Option_Y = (DIALOG_SCREEN_H() - Option_Height) / 2;
 
     Listbox_X = 1 * factor;
     Listbox_Y = 54 * factor;

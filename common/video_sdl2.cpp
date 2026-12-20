@@ -879,3 +879,10 @@ VideoSurface* Video::CreateSurface(int w, int h, GBC_Enum flags)
 {
     return new VideoSurfaceSDL2(w, h, flags);
 }
+
+#ifdef AMIGA_PROTO
+/* Only the Amiga screen moves the picture with the blitter on a scroll. */
+void Amiga_Note_Scroll(int, int, int, int, int, int)
+{
+}
+#endif

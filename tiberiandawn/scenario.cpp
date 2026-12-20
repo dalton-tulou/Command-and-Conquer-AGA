@@ -184,6 +184,7 @@ bool Start_Scenario(char* root, bool briefing)
     */
     CCDebugString("C&C95 - About to call Options.Set.\n");
     Options.Set();
+    AMIGA_GAME_VIEW(true);
     CCDebugString("C&C95 - About to return from Start_Scenario.\n");
     return (true);
 }

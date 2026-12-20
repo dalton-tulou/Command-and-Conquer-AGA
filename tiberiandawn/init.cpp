@@ -211,6 +211,7 @@ bool Init_Game(int, char*[])
     **	Bootstrap enough of the system so that the error dialog box can sucessfully
     **	be displayed.
     */
+    Amiga_Loading(10, "Reading game data");
     CCDebugString("C&C95 - About to register CCLOCAL.MIX\n");
 
     if (Is_Demo()) {
@@ -249,6 +250,7 @@ bool Init_Game(int, char*[])
         RequiredCD = temp;
     }
 
+    Amiga_Loading(20, "Loading fonts");
     CCDebugString("C&C95 - About to load fonts\n");
     Font8Ptr = MFCD::Retrieve(FONT8);
     FontPtr = (char*)Font8Ptr;
@@ -368,6 +370,7 @@ bool Init_Game(int, char*[])
 #endif
 
 #ifndef DEMO
+    Amiga_Loading(30, "Reading game data");
     CCDebugString("C&C95 - About to register addon mixfiles\n");
     /*
     **	Before all else, cache any additional mixfiles.
@@ -530,6 +533,7 @@ bool Init_Game(int, char*[])
     /*
     **	Initialize the animation system.
     */
+    Amiga_Loading(40, "Loading title screen");
     CCDebugString("C&C95 - About to initialise the animation system\n");
     Anim_Init();
 
@@ -570,6 +574,7 @@ bool Init_Game(int, char*[])
         /*
         **	Cache the main game data. This operation can take a very long time.
         */
+        Amiga_Loading(50, "Loading CONQUER.MIX");
         MFCD::Cache("CONQUER.MIX");
         if (SampleType != 0 && !Debug_Quiet) {
             MFCD::Cache("SOUNDS.MIX");
@@ -597,6 +602,7 @@ bool Init_Game(int, char*[])
     **	Perform one-time game system initializations.
     */
     Call_Back();
+    Amiga_Loading(70, "Preparing the game");
     //	malloc(3);
     Map.One_Time();
     //	malloc(4);
@@ -769,6 +775,7 @@ extern int Com_Show_Fake_Scenario_Dialog(void);
 
 bool Select_Game(bool fade)
 {
+    AMIGA_GAME_VIEW(false);
     enum
     {
         SEL_TIMEOUT = -1, // main menu timeout--go into attract mode
@@ -912,7 +919,11 @@ bool Select_Game(bool fade)
 
                 Fancy_Text_Print("%s",
                                  SeenBuff.Get_Width() - 1,
+#ifdef __amigaos__
+                                 (SeenBuff.Get_Height() > 200 ? 200 : SeenBuff.Get_Height()) - 10, // PAL: 320x200 title
+#else
                                  SeenBuff.Get_Height() - 10,
+#endif
                                  GREEN,
                                  TBLACK,
                                  TPF_6POINT | TPF_FULLSHADOW | TPF_RIGHT,

@@ -583,6 +583,7 @@ void Map_Selection(void)
     void const* country1 = MFCD::Retrieve("COUNTRY1.AUD");
     void const* scold1 = MFCD::Retrieve("SCOLD1.AUD");
 
+    AMIGA_GAME_VIEW(false);
     SysMemPage.Clear();
     PseudoSeenBuff->Clear();
     WWMouse->Erase_Mouse(&HidPage, true);

@@ -219,6 +219,11 @@ extern "C" int Amiga_Pal;
 
 int main(int argc, char** argv)
 {
+    Amiga_Trace("main");
+#ifdef __amigaos__
+    /* PAL/NTSC from the Shell arguments or the icon's tool types; also handles a Workbench start. */
+    Amiga_Parse_Display(&argc, &argv);
+#endif
     UtfArgs args(argc, argv);
     Amiga_Trace("args");
 #if defined(__amigaos__) && defined(AMIGA_LOG)
@@ -328,6 +333,11 @@ int main(int argc, char** argv)
         if (Settings.Video.DOSMode || Is_Demo() || Is_DOS_Files()) {
             ScreenWidth = 320;
             ScreenHeight = 200;
+#ifdef __amigaos__
+            if (Amiga_Pal) {
+                ScreenHeight = 256; // The map gets the extra rows; see AMIGA_GAME_VIEW.
+            }
+#endif
         }
 #endif
 
@@ -438,6 +448,7 @@ int main(int argc, char** argv)
         CCDebugString("C&C95 - Adjusting variables for resolution.\n");
         Options.Adjust_Variables_For_Resolution();
 
+        Amiga_Loading(5, "Starting");
         CCDebugString("C&C95 - Setting palette.\n");
         /////////Set_Palette(Palette);
 

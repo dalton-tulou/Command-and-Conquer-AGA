@@ -182,7 +182,7 @@ void SidebarClass::One_Time(void)
     SideY = Map.RadY + Map.RadHeight + 1;
     SideWidth = SeenBuff.Get_Width() - SideX;
     SideHeight = SeenBuff.Get_Height() - SideY;
-    MaxVisible = 4;
+    MaxVisible = StripClass::MAX_VISIBLE;
     ButtonHeight = 9 * factor;
     TopHeight = ButtonHeight + (4 * factor);
 
@@ -799,8 +799,22 @@ void SidebarClass::Draw_It(bool complete)
                          false);
             } else {
                 LogicPage->Draw_Line(SideX, 157, SeenBuff.Get_Width() - 1, 157, 0);
+#ifdef AMIGA_PROTO
+                /*
+                ** The background art only covers four rows. Repeat the upper part
+                ** further down to fill the two extra rows, then put the original
+                ** top and the bottom piece (with the arrows) in place.
+                */
+                {
+                    int extra = (StripClass::MAX_VISIBLE - 4) * (StripClass::OBJECT_HEIGHT << 1);
+                    CC_Draw_Shape(SidebarShape1, 0, SideX, 158 + extra, WINDOW_MAIN, SHAPE_WIN_REL);
+                    CC_Draw_Shape(SidebarShape1, 0, SideX, 158, WINDOW_MAIN, SHAPE_WIN_REL);
+                    CC_Draw_Shape(SidebarShape2, 0, SideX, 158 + 118 + extra, WINDOW_MAIN, SHAPE_WIN_REL);
+                }
+#else
                 CC_Draw_Shape(SidebarShape1, 0, SideX, 158, WINDOW_MAIN, SHAPE_WIN_REL);
                 CC_Draw_Shape(SidebarShape2, 0, SideX, 158 + 118, WINDOW_MAIN, SHAPE_WIN_REL);
+#endif
             }
 
             //  Repair.Draw_Me(true);
@@ -1771,6 +1785,18 @@ void SidebarClass::StripClass::Draw_It(bool complete)
         ** New sidebar needs to be drawn not filled
         */
         if (factor > 0 && BuildableCount < MAX_VISIBLE) {
+#ifdef AMIGA_PROTO
+            /*
+            ** The empty-strip art covers four rows; repeat it lower down for the extra rows.
+            */
+            CC_Draw_Shape(LogoShapes,
+                          ID,
+                          X + 3,
+                          Y - 1 + (MAX_VISIBLE - 4) * ObjectHeight,
+                          WINDOW_MAIN,
+                          SHAPE_WIN_REL | SHAPE_NORMAL,
+                          0);
+#endif
             CC_Draw_Shape(LogoShapes, ID, X + 3, Y - 1, WINDOW_MAIN, SHAPE_WIN_REL | SHAPE_NORMAL, 0);
         }
 

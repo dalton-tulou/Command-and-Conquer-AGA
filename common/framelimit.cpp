@@ -12,12 +12,34 @@
 
 extern WWMouseClass* WWMouse;
 
+#ifdef __amigaos__
+extern "C" void Amiga_Sync_Wait_VBlank(void);
+extern "C" int Amiga_Sync_VBlank_Passed(void);
+#endif
+
 #ifdef NEW_VIDEO_BUILD
 void Video_Render_Frame();
 #endif
 
 void Frame_Limiter(FrameLimitFlags flags)
 {
+#ifdef __amigaos__
+    /*
+    ** Frames follow the vertical blank, no timed sleeps: a forced frame (menus, dialogs)
+    ** waits for the next one, any other call only renders if one has come since the last
+    ** frame. The game loop waits in Sync_Delay (conquer.cpp).
+    */
+    if (flags & FrameLimitFlags::FL_FORCE_RENDER) {
+        {
+            AMIGA_TIME(AMIGA_T_SLEEP);
+            Amiga_Sync_Wait_VBlank();
+        }
+        Video_Render_Frame();
+    } else if (Amiga_Sync_VBlank_Passed()) {
+        Video_Render_Frame();
+    }
+    return;
+#endif
     static auto frame_start = std::chrono::steady_clock::now();
 #ifdef NEW_VIDEO_BUILD
     static auto render_avg = 0;

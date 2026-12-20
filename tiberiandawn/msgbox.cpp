@@ -159,7 +159,7 @@ int WWMessageBox::Process(const char* msg, const char* b1txt, const char* b2txt,
     height += (numbuttons == 0) ? (30 * factor) : (60 * factor);
 
     int x = (SeenBuff.Get_Width() - width) / 2;
-    int y = (SeenBuff.Get_Height() - height) / 2;
+    int y = (DIALOG_SCREEN_H() - height) / 2;
 
     /*
     **	Other inits.
