@@ -1,0 +1,15 @@
+Legal:
+
+All files except in the "others" directory are Public Domain: Anyone can
+do as they please with the code, feel free to use it for non-commercial
+as well as commercial purposes, change and redistribute the contents
+as you please.
+All files in the "others" directory are subject to the respective copyright
+notices of the authors; the respective authors have given the right to
+distribute the files with this package, though.
+If nothing else is stated, the autors reserve all rights to their material
+but allow it to be freely spread and used.
+
+I take no responsibility for the validity of this code nor the effects it
+
+Source: https://github.com/Kalmalyzer/kalms-c2p (readme.txt, commit d8ecf79). c2p_rect.s is from special/, c2p1x1_8_c5_040.s from normal/.
