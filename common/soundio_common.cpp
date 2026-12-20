@@ -20,6 +20,37 @@
 #include <algorithm>
 #include <stdlib.h>
 
+#ifdef __amigaos__
+#include "debugstring.h"
+#include <string.h>
+
+/*
+** IMA ADPCM with adpcm-68k (common/adpcm68k, changed to Westwood's nibble order and to
+** take its arguments on the stack). Same tables and rounding as sosCODECDecompressData,
+** so the output is the same. Its state keeps the step index multiplied by 64.
+*/
+#include "adpcm68k/ADPCMDecoder68000.h"
+
+static void Amiga_Adpcm_Decode_16(_SOS_COMPRESS_INFO* s, unsigned bytes)
+{
+    static bool tables;
+    if (!tables) {
+        ADPCMDecoder_InitTables();
+        tables = true;
+    }
+    ADPCMDecoderState state;
+    state.ReadPtr = s->lpSource;
+    state.WritePtr = s->lpDest;
+    state.Index = (short)(s->Channels[0].wIndex << 6);
+    state.ValPred = (short)s->Channels[0].dwPredicted;
+
+    ADPCMDecoder_16Bit_Decode(&state, bytes / 2); // samples, always even
+
+    s->Channels[0].wIndex = state.Index >> 6;
+    s->Channels[0].dwPredicted = state.ValPred;
+}
+#endif
+
 enum
 {
     AUD_CHUNK_MAGIC_ID = 0x0000DEAF,
@@ -339,7 +370,29 @@ static int Sample_Copy(SampleTrackerType* st,
                 s->lpSource = (char*)LockedData.UncompBuffer;
                 s->lpDest = (char*)dest;
 
-                sosCODECDecompressData(s, dsize);
+#ifdef __amigaos__
+                if (s->wChannels == 1 && s->wBitSize == 16 && (dsize & 3) == 0) {
+                    /* Debug: AMIGA_ADPCM_CHECK=1 also decodes with the C codec and compares. */
+                    static int check = getenv("AMIGA_ADPCM_CHECK") ? 1 : 0;
+                    static unsigned long chunks, bad;
+                    _SOS_COMPRESS_INFO c_state = *s;
+                    Amiga_Adpcm_Decode_16(s, dsize);
+                    if (check) {
+                        static short ref[UNCOMP_BUFFER_SIZE * 2];
+                        c_state.lpDest = (char*)ref;
+                        sosCODECDecompressData(&c_state, dsize);
+                        chunks++;
+                        if (memcmp(ref, dest, dsize) != 0 || c_state.Channels[0].wIndex != s->Channels[0].wIndex
+                            || c_state.Channels[0].dwPredicted != s->Channels[0].dwPredicted) {
+                            bad++;
+                        }
+                        if (bad == 1 || chunks % 500 == 0) {
+                            DBG_INFO("ADPCM check: %lu chunks, %lu differ", chunks, bad);
+                        }
+                    }
+                } else
+#endif
+                    sosCODECDecompressData(s, dsize);
             }
 
             dest = reinterpret_cast<char*>(dest) + dsize;

@@ -139,6 +139,20 @@ if(DSOUND)
     list(APPEND VANILLA_LIBS dsound)
 elseif(OPENAL)
     list(APPEND COMMONV_SRC soundio_common.cpp soundio_openal.cpp vqaaudio_openal.cpp)
+elseif(AMIGAOS)
+    # Paula output, mixed in software; IMA ADPCM decoded by adpcm-68k (vasm, Devpac syntax).
+    find_program(AMIGA_VASM vasmm68k_mot HINTS "${AMIGA_GCC_PREFIX}/bin" REQUIRED)
+    set(ADPCM68K_OBJ "${CMAKE_CURRENT_BINARY_DIR}/ADPCMDecoder68000.o")
+    add_custom_command(
+        OUTPUT "${ADPCM68K_OBJ}"
+        COMMAND "${AMIGA_VASM}" -quiet -nowarn=86 -Fhunk -m68060
+                -I "${CMAKE_CURRENT_SOURCE_DIR}/adpcm68k"
+                -o "${ADPCM68K_OBJ}" "${CMAKE_CURRENT_SOURCE_DIR}/adpcm68k/ADPCMDecoder68000.s"
+        DEPENDS adpcm68k/ADPCMDecoder68000.s adpcm68k/ADPCMDecoder68000.i adpcm68k/ADPCMDecoder68000.h
+        COMMENT "Assembling adpcm-68k"
+    )
+    set_source_files_properties("${ADPCM68K_OBJ}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    list(APPEND COMMONV_SRC soundio_common.cpp soundio_amiga.cpp vqaaudio_amiga.cpp "${ADPCM68K_OBJ}")
     # Kalms' c2p_rect (public domain), used by amiga_screen.c for the AGA screen.
     set(KALMSC2P_OBJ "${CMAKE_CURRENT_BINARY_DIR}/c2p_rect.o")
     add_custom_command(
