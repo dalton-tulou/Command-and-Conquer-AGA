@@ -1519,7 +1519,12 @@ bool Select_Game(bool fade)
     **	Skip this if we've already loaded a save-game.
     */
     if (!gameloaded) {
-        if (Debug_Map) {
+        bool variant_a = Debug_Map;
+#ifdef AMIGA_PROTO
+        /* Debug: AMIGA_MISSION (see above) always plays variant A, not a random one. */
+        variant_a = variant_a || (getenv("AMIGA_START") && getenv("AMIGA_MISSION"));
+#endif
+        if (variant_a) {
             Set_Scenario_Name(Scen.ScenarioName, Scen.Scenario, ScenPlayer, ScenDir, SCEN_VAR_A);
         } else {
             Set_Scenario_Name(Scen.ScenarioName, Scen.Scenario, ScenPlayer, ScenDir);
