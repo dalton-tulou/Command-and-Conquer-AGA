@@ -72,6 +72,11 @@
 #include "common/vqatask.h"
 #include "common/vqaloader.h"
 #include "common/settings.h"
+#ifdef AMIGA_PROTO
+#include "gamedlg.h"
+#include "sounddlg.h"
+#include "visudlg.h"
+#endif
 #include "common/winasm.h"
 
 #define SHAPE_TRANS 0x40
@@ -1653,6 +1658,258 @@ bool Main_Loop()
         Map.Flag_To_Redraw(true);
         Keyboard->Clear();
     }
+#endif
+
+#ifdef AMIGA_PROTO
+    /*
+    ** Debug: AMIGA_SIDEBAR=1 opens the sidebar once the game is running.
+    */
+    {
+        static bool opened = false;
+        if (!opened && Frame > 30 && getenv("AMIGA_SIDEBAR")) {
+            opened = true;
+            Map.Activate(1);
+        }
+
+        /*
+        ** Debug: AMIGA_REVEAL=1 reveals the whole map once (for radar tests).
+        */
+        static bool revealed = false;
+        if (!revealed && Frame > 30 && getenv("AMIGA_REVEAL")) {
+            revealed = true;
+            for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+                if (Map.In_Radar(cell)) {
+                    Map.Map_Cell(cell, PlayerPtr, false);
+                }
+            }
+            Map.Flag_To_Redraw(true);
+        }
+
+        /*
+        ** Debug: AMIGA_BASE=1 gives the player a small base next to its first unit
+        ** (construction yard, power, barracks, factory), money and a high build level,
+        ** then starts building a structure, an infantryman and a vehicle so the
+        ** sidebar shows build icons with the countdown clock.
+        */
+        static int base_state = 0;
+        if (getenv("AMIGA_BASE") && Frame > 40 && base_state == 0) {
+            base_state = 1;
+            BuildLevel = 7;
+            PlayerPtr->Credits = 20000;
+            COORDINATE origin = 0;
+            for (int i = 0; i < Units.Count(); i++) {
+                if (Units.Ptr(i)->House == PlayerPtr) {
+                    origin = Units.Ptr(i)->Coord;
+                    break;
+                }
+            }
+            static const StructType types[] = {STRUCT_CONST, STRUCT_POWER, STRUCT_POWER, STRUCT_BARRACKS, STRUCT_WEAP};
+            CELL center = Coord_Cell(origin);
+            for (int t = 0; t < ARRAY_SIZE(types); t++) {
+                BuildingClass* b = new BuildingClass(types[t], PlayerPtr->Class->House);
+                bool placed = false;
+                for (int r = 2; r < 12 && !placed; r++) {
+                    for (int dy = -r; dy <= r && !placed; dy++) {
+                        for (int dx = -r; dx <= r && !placed; dx++) {
+                            CELL c = XY_Cell(Cell_X(center) + dx, Cell_Y(center) + dy);
+                            placed = Map.In_Radar(c) && b->Unlimbo(Cell_Coord(c));
+                        }
+                    }
+                }
+                if (!placed) {
+                    delete b;
+                }
+            }
+        }
+        /*
+        ** Debug: AMIGA_STANK=1 places three of the player's stealth tanks in the middle
+        ** of the view (they cloak by themselves when idle), for the shimmer effect.
+        */
+        static bool stank_done = false;
+        if (getenv("AMIGA_STANK") && Frame > 45 && !stank_done) {
+            stank_done = true;
+            COORDINATE mid = Coord_Add(Map.TacticalCoord, XY_Coord(Pixel_To_Lepton(200), Pixel_To_Lepton(200)));
+            CELL center = Coord_Cell(mid);
+            int placed = 0;
+            for (int r = 0; r < 8 && placed < 3; r++) {
+                for (int dx = -r; dx <= r && placed < 3; dx += 2) {
+                    CELL c = XY_Cell(Cell_X(center) + dx, Cell_Y(center) + r);
+                    UnitClass* u = new UnitClass(UNIT_STANK, PlayerPtr->Class->House);
+                    if (u && Map.In_Radar(c) && u->Unlimbo(Cell_Coord(c), DIR_SW)) {
+                        placed++;
+                    } else if (u) {
+                        delete u;
+                    }
+                }
+            }
+        }
+
+        /*
+        ** Debug: AMIGA_MSGBOX=1 shows a message box without buttons (it closes by itself
+        ** after 4 seconds and restores the screen behind it), then one with an OK button
+        ** that stays open.
+        */
+        static int msg_state = 0;
+        if (getenv("AMIGA_MSGBOX") && Frame > 60 && msg_state == 0) {
+            msg_state = 1;
+            WWMessageBox().Process("Amiga test: a message box without buttons.\rIt closes by itself.",
+                                   (const char*)nullptr,
+                                   (const char*)nullptr,
+                                   (const char*)nullptr,
+                                   true);
+        } else if (msg_state == 1 && Frame > 90) {
+            msg_state = 2;
+            WWMessageBox().Process("Amiga test: a message box with a button.", TXT_OK, TXT_NONE, TXT_NONE, true);
+        }
+
+        /*
+        ** Debug: AMIGA_OPTIONS=1 opens the in-game options menu once, like the Options tab.
+        */
+        static bool options_done = false;
+        if (getenv("AMIGA_OPTIONS") && Frame > 60 && !options_done) {
+            options_done = true;
+            Queue_Options();
+        }
+
+        /*
+        ** Debug: AMIGA_RADAR_ZOOM=1 toggles the radar's zoom once (like the Map button),
+        ** to show map tiles scaled into the radar instead of colored dots.
+        */
+        static bool zoom_done = false;
+        if (getenv("AMIGA_RADAR_ZOOM") && Frame > 80 && !zoom_done && Map.Is_Radar_Active()) {
+            zoom_done = true;
+            Map.Zoom_Mode(Coord_Cell(Map.TacticalCoord));
+        }
+
+        /*
+        ** Debug: AMIGA_DIALOG=load|save|delete|controls|visual|sound opens one of the
+        ** options menu's sub dialogs once (it stays open).
+        */
+        static bool dialog_done = false;
+        const char* dialog = getenv("AMIGA_DIALOG");
+        if (dialog && Frame > 60 && !dialog_done) {
+            dialog_done = true;
+            if (!strcmp(dialog, "load")) {
+                LoadOptionsClass(LoadOptionsClass::LOAD).Process();
+            } else if (!strcmp(dialog, "save")) {
+                LoadOptionsClass(LoadOptionsClass::SAVE).Process();
+            } else if (!strcmp(dialog, "delete")) {
+                LoadOptionsClass(LoadOptionsClass::WWDELETE).Process();
+            } else if (!strcmp(dialog, "controls")) {
+                GameControlsClass().Process();
+            } else if (!strcmp(dialog, "visual")) {
+                VisualControlsClass().Process();
+            } else if (!strcmp(dialog, "sound")) {
+                SoundControlsClass().Process();
+            }
+        }
+
+        /*
+        ** Debug: AMIGA_FX=1 tests free-moving graphics on odd rows:
+        ** - every 12 frames, the same explosion twice side by side, the right one
+        **   one pixel lower, so one lands on an even and one on an odd row;
+        ** - three GDI medium tanks and three Nod light tanks on hunt (shots, hits);
+        ** - an Orca and an Apache on hunt (flying, rockets).
+        */
+        static bool fx_spawned = false;
+        if (getenv("AMIGA_FX") && Frame > 60) {
+            COORDINATE base = Coord_Add(Map.TacticalCoord, XY_Coord(Pixel_To_Lepton(100), Pixel_To_Lepton(90)));
+            if (!fx_spawned) {
+                fx_spawned = true;
+                for (int i = 0; i < 6; i++) {
+                    bool gdi = i < 3;
+                    UnitClass* u = new UnitClass(gdi ? UNIT_MTANK : UNIT_LTANK, gdi ? HOUSE_GOOD : HOUSE_BAD);
+                    CELL c = Coord_Cell(Coord_Add(base, XY_Coord(Pixel_To_Lepton(gdi ? 40 : 230), Pixel_To_Lepton(100 + 30 * (i % 3)))));
+                    if (u && u->Unlimbo(Cell_Coord(c), gdi ? DIR_E : DIR_W)) {
+                        u->Assign_Mission(MISSION_HUNT);
+                    } else if (u) {
+                        delete u;
+                    }
+                }
+                for (int i = 0; i < 2; i++) {
+                    AircraftClass* a = new AircraftClass(i ? AIRCRAFT_HELICOPTER : AIRCRAFT_ORCA, i ? HOUSE_GOOD : HOUSE_BAD);
+                    CELL c = Coord_Cell(Coord_Add(base, XY_Coord(Pixel_To_Lepton(i ? 20 : 300), Pixel_To_Lepton(20))));
+                    if (a && a->Unlimbo(Cell_Coord(c), DIR_S)) {
+                        a->Assign_Mission(MISSION_HUNT);
+                    } else if (a) {
+                        delete a;
+                    }
+                }
+            }
+            if (Frame % 12 == 0) {
+                static const AnimType types[] = {ANIM_FBALL1, ANIM_ART_EXP1, ANIM_VEH_HIT1, ANIM_FRAG1, ANIM_NAPALM2};
+                AnimType t = types[(Frame / 12) % ARRAY_SIZE(types)];
+                new AnimClass(t, base);
+                new AnimClass(t, Coord_Add(base, XY_Coord(Pixel_To_Lepton(60), Pixel_To_Lepton(1))));
+            }
+        }
+
+        if (base_state == 1 && Frame > 70) {
+            base_state = 2;
+            OutList.Add(EventClass(EventClass::PRODUCE, RTTI_BUILDINGTYPE, STRUCT_POWER));
+            OutList.Add(EventClass(EventClass::PRODUCE, RTTI_INFANTRYTYPE, INFANTRY_E1));
+            OutList.Add(EventClass(EventClass::PRODUCE, RTTI_UNITTYPE, UNIT_JEEP));
+        }
+
+        /*
+        ** Debug: AMIGA_AUTOSCROLL=<leptons per frame> scrolls the map in a fixed pattern
+        ** (E, S, W, N, SE, NW, then a pause), 45 frames per phase, for the change statistics.
+        */
+        static const char* autoscroll = getenv("AMIGA_AUTOSCROLL");
+        if (autoscroll && Frame > 30) {
+            static const DirType dirs[] = {DIR_E, DIR_S, DIR_W, DIR_N, DIR_SE, DIR_NW};
+            int phase = ((Frame - 30) / 45) % 7;
+            if (phase < 6) {
+                int distance = atoi(autoscroll);
+                if (distance <= 0) {
+                    distance = 32;
+                }
+                Map.Scroll_Map(dirs[phase], distance, true);
+            }
+        }
+
+        /*
+        ** Debug: AMIGA_WIN=<frame> wins the mission at that game frame, to reach the
+        ** score screen.
+        */
+        static const char* win = getenv("AMIGA_WIN");
+        static bool won = false;
+        if (win && !won && PlayerPtr && Frame > (unsigned)atoi(win)) {
+            won = true;
+            PlayerPtr->Flag_To_Win();
+        }
+
+        /*
+        ** Debug: AMIGA_SAVE=<frame> saves to slot 1 at that frame, lists the save files
+        ** like the load dialog does, reads the slot's info and loads it again.
+        */
+        static const char* savetest = getenv("AMIGA_SAVE");
+        static bool saved = false;
+        if (savetest && !saved && PlayerPtr && Frame > (unsigned)atoi(savetest)) {
+            saved = true;
+            char descr[DESCRIP_MAX] = "Amiga test";
+            bool ok = Save_Game(1, descr);
+            DBG_INFO("AMIGA_SAVE: Save_Game(1) %s, user path '%s'", ok ? "ok" : "FAILED", Paths.User_Path());
+            Find_File_Data* ff = nullptr;
+            std::string scan = Paths.Concatenate_Paths(Paths.User_Path(), "SAVEGAME.*");
+            for (bool found = Find_First(scan.c_str(), 0, &ff); found; found = Find_Next(ff)) {
+                DBG_INFO("AMIGA_SAVE: found '%s'", ff->GetName());
+            }
+            if (ff) {
+                Find_Close(ff);
+            }
+            unsigned scen = 0;
+            HousesType house = HOUSE_NONE;
+            char info[DESCRIP_MAX] = "";
+            ok = Get_Savefile_Info(1, info, &scen, &house);
+            DBG_INFO("AMIGA_SAVE: Get_Savefile_Info %s ('%s', scenario %u, house %d), scan '%s'",
+                     ok ? "ok" : "FAILED", info, scen, (int)house, scan.c_str());
+            ok = Load_Game(1);
+            DBG_INFO("AMIGA_SAVE: Load_Game(1) %s", ok ? "ok" : "FAILED");
+        }
+    }
+#endif
+
     /*
     ** Call the focus loss handler
     */

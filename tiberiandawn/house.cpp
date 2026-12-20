@@ -1549,6 +1549,18 @@ void HouseClass::AI(void)
     **	If a radar facility is not present, but the radar is active, then turn the radar off.
     **	The radar also is turned off when the power gets below 100% capacity.
     */
+#ifdef AMIGA_PROTO
+    /*
+    ** Debug: AMIGA_RADAR=1 gives the player a working radar without a radar building.
+    */
+    static bool amiga_radar = getenv("AMIGA_RADAR") != nullptr;
+    if (PlayerPtr == this && amiga_radar) {
+        if (!Map.Is_Radar_Active() && !Map.Is_Radar_Activating()) {
+            Map.Radar_Activate(1);
+        }
+        Radar = RADAR_ON;
+    } else
+#endif
     if (PlayerPtr == this) {
         if (Map.Is_Radar_Active()) {
             if (BScan & (STRUCTF_RADAR | STRUCTF_EYE)) {

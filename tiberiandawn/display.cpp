@@ -2456,6 +2456,14 @@ void DisplayClass::Draw_It(bool forced)
 void DisplayClass::Redraw_Icons(int draw_flags)
 {
     IsShadowPresent = false;
+#ifdef AMIGA_PROTO
+    {
+        static bool unshroud = getenv("AMIGA_UNSHROUD") != nullptr; // Debug: draw the whole map.
+        if (unshroud) {
+            Debug_Unshroud = true;
+        }
+    }
+#endif
     for (int y = -Coord_YLepton(TacticalCoord); y <= TacLeptonHeight; y += CELL_LEPTON_H) {
         for (int x = -Coord_XLepton(TacticalCoord); x <= TacLeptonWidth; x += CELL_LEPTON_W) {
             COORDINATE coord = Coord_Add(TacticalCoord, XY_Coord(x, y));

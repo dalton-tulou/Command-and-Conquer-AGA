@@ -972,6 +972,19 @@ bool Select_Game(bool fade)
                 Theme.Queue_Song(THEME_NONE);
             }
 
+#ifdef AMIGA_PROTO
+            /*
+            ** Debug: AMIGA_START=1 skips the menu once and starts GDI mission 1 on normal.
+            */
+            static bool amiga_autostart_done = false;
+            bool amiga_autostart = false;
+            if (selection == SEL_NONE && !amiga_autostart_done && getenv("AMIGA_START")) {
+                amiga_autostart_done = true;
+                amiga_autostart = true;
+                selection = SEL_START_NEW_GAME;
+            }
+#endif
+
             if (selection == SEL_NONE) {
                 //				selection = Main_Menu(0);
                 selection = Main_Menu(ATTRACT_MODE_TIMEOUT);
@@ -1074,8 +1087,12 @@ bool Select_Game(bool fade)
             */
             case SEL_START_NEW_GAME: {
                 int difficulty = 2;
+                bool skip_dialogs = Special.IsFromInstall;
+#ifdef AMIGA_PROTO
+                skip_dialogs = skip_dialogs || amiga_autostart;
+#endif
 
-                if (!Special.IsFromInstall) {
+                if (!skip_dialogs) {
                     difficulty = Fetch_Difficulty();
                 }
 
@@ -1130,7 +1147,25 @@ bool Select_Game(bool fade)
 
                     if (!Is_Demo()) {
                         Theme.Fade_Out();
-                        Choose_Side();
+#ifdef AMIGA_PROTO
+                        /*
+                        ** Debug: AMIGA_SIDE=nod autostarts Nod instead of GDI, AMIGA_MISSION=<n>
+                        ** mission n (variant A, east) instead of 1.
+                        */
+                        if (amiga_autostart) {
+                            const char* side = getenv("AMIGA_SIDE");
+                            if (side && (side[0] == 'n' || side[0] == 'N')) {
+                                ScenPlayer = SCEN_PLAYER_NOD;
+                                Whom = HOUSE_BAD;
+                            }
+                            const char* mission = getenv("AMIGA_MISSION");
+                            if (mission && atoi(mission) > 1) {
+                                Scen.Scenario = atoi(mission);
+                                BuildLevel = Scen.Scenario;
+                            }
+                        } else
+#endif
+                            Choose_Side();
                     }
 
                     /*

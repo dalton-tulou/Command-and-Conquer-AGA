@@ -273,6 +273,16 @@ void MouseClass::One_Time(void)
     } else {
         MouseShapes = MFCD::Retrieve("MOUSE.SHP");
     }
+#ifdef __amigaos__
+    /* Debug: AMIGA_CURSOR_LOG=1 logs every frame of MOUSE.SHP (see video_amiga.cpp). */
+    if (getenv("AMIGA_CURSOR_LOG") && MouseShapes) {
+        int count = Get_Build_Frame_Count(MouseShapes);
+        for (int i = 0; i < count; i++) {
+            Set_Mouse_Cursor(0, 0, Extract_Shape(MouseShapes, i));
+        }
+        Set_Mouse_Cursor(0, 0, Extract_Shape(MouseShapes, 0));
+    }
+#endif
 }
 
 /***********************************************************************************************
