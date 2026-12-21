@@ -58,10 +58,132 @@
 #include "file.h"
 #include "wwstd.h"
 
+#ifdef __amigaos__
+/*
+** File statistics for the Amiga port: what reading the data costs on a slow volume (a
+** FAT card took 160 ms per seek on an A1200). Logged and reset by Amiga_File_Stats.
+*/
+extern "C" unsigned long Amiga_Timer_Us(void);
+static unsigned long fs_open_us, fs_opens, fs_open_fails, fs_open_cached, fs_read_us, fs_reads, fs_read_bytes,
+    fs_seek_us, fs_seeks;
+
+/*
+** The game looks for every file loose in each search directory before its MIX files: on
+** the way to the main menu nearly 700 opens failed, most of them music (.aud) looked for
+** 14 times each. Each directory is listed once instead, and a name that is not in it
+** fails without asking the file system. Writing or deleting a file forgets the lists.
+*/
+#include <dirent.h>
+#include <string.h>
+#include <unistd.h>
+#include <ctype.h>
+#include <map>
+#include <set>
+#include <string>
+static std::map<std::string, std::set<std::string>*> dir_cache;
+
+static std::string lower(const char* s, size_t n)
+{
+    std::string r(s, n);
+    for (size_t i = 0; i < r.size(); i++) {
+        r[i] = (char)tolower((unsigned char)r[i]);
+    }
+    return r;
+}
+
+static void dir_cache_forget(void)
+{
+    for (std::map<std::string, std::set<std::string>*>::iterator i = dir_cache.begin(); i != dir_cache.end(); ++i) {
+        delete i->second;
+    }
+    dir_cache.clear();
+}
+
+/* False only when the name's directory could be listed and the name is not in it. */
+static bool dir_cache_may_exist(const char* name)
+{
+    const char* base = name;
+    for (const char* p = name; *p; p++) {
+        if (*p == '/' || *p == ':') {
+            base = p + 1;
+        }
+    }
+    if (*base == '\0') {
+        return true;
+    }
+    std::string dir = lower(name, base - name);
+    std::map<std::string, std::set<std::string>*>::iterator it = dir_cache.find(dir);
+    std::set<std::string>* names;
+    if (it == dir_cache.end()) {
+        names = NULL;
+        DIR* d = opendir(dir.empty() ? "" : dir.c_str());
+        if (d != NULL) {
+            names = new std::set<std::string>;
+            while (struct dirent* e = readdir(d)) {
+                names->insert(lower(e->d_name, strlen(e->d_name)));
+            }
+            closedir(d);
+        }
+        dir_cache[dir] = names; /* NULL: not listable, always ask the file system. */
+    } else {
+        names = it->second;
+    }
+    return names == NULL || names->count(lower(base, strlen(base))) != 0;
+}
+
+static int amiga_unlink(const char* name)
+{
+    dir_cache_forget();
+    return unlink(name);
+}
+
+static FILE* amiga_fopen(const char* name, const char* mode)
+{
+    if (mode[0] == 'r' && strchr(mode, '+') == NULL && strchr(mode, 'w') == NULL) {
+        if (!dir_cache_may_exist(name)) {
+            fs_open_cached++;
+            return NULL;
+        }
+    } else {
+        dir_cache_forget();
+    }
+    unsigned long t0 = Amiga_Timer_Us();
+    FILE* f = fopen(name, mode);
+    fs_open_us += Amiga_Timer_Us() - t0;
+    fs_opens++;
+    if (f == NULL) {
+        if (getenv("AMIGA_LOG_OPENS")) DBG_INFO("open failed: %s", name);
+        fs_open_fails++;
+    }
+    return f;
+}
+void Amiga_File_Stats(const char* where)
+{
+    DBG_INFO("Files %s: %lu not found in the directory lists; %lu opens (%lu failed) %lu ms, %lu reads %lu KB %lu ms, "
+             "%lu seeks %lu ms",
+             where,
+             fs_open_cached,
+             fs_opens,
+             fs_open_fails,
+             fs_open_us / 1000,
+             fs_reads,
+             fs_read_bytes / 1024,
+             fs_read_us / 1000,
+             fs_seeks,
+             fs_seek_us / 1000);
+    fs_open_us = fs_opens = fs_open_fails = fs_open_cached = fs_read_us = fs_reads = fs_read_bytes = fs_seek_us = fs_seeks = 0;
+}
+#endif
+
 #ifndef _WIN32
 #include <unistd.h>
-#define _unlink         unlink
+#ifdef __amigaos__
+#define _unlink amiga_unlink
+#define raw_fopen(x, y) amiga_fopen(x, y)
+#else
+#define _unlink unlink
 #define raw_fopen(x, y) fopen(x, y)
+#endif
 #else
 #include <tchar.h>
 #include "utf.h"
@@ -471,7 +593,15 @@ int RawFileClass::Read(void* buffer, int size)
     int total = 0;
     while (size > 0) {
         clearerr(Handle);
+#ifdef __amigaos__
+        unsigned long t0 = Amiga_Timer_Us();
+#endif
         bytesread = fread(buffer, 1, size, Handle);
+#ifdef __amigaos__
+        fs_read_us += Amiga_Timer_Us() - t0;
+        fs_reads++;
+        fs_read_bytes += bytesread;
+#endif
         if (ferror(Handle)) {
             size -= bytesread;
             total += bytesread;
@@ -886,9 +1016,16 @@ int RawFileClass::Raw_Seek(int pos, int dir)
         ** guard this case so that sequential ::Read's do not take too much time.
         */
         if (!(pos == 0 && dir == SEEK_CUR)) {
+#ifdef __amigaos__
+            unsigned long t0 = Amiga_Timer_Us();
+#endif
             if (fseek(Handle, pos, dir) < 0) {
                 Error(errno, false, Filename);
             }
+#ifdef __amigaos__
+            fs_seek_us += Amiga_Timer_Us() - t0;
+            fs_seeks++;
+#endif
         }
 
         pos = ftell(Handle);
