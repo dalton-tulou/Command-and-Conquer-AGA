@@ -13,7 +13,8 @@
  *   --seconds  stop FS-UAE after N seconds (default: leave it running)
  *   --pal      PAL chipset and the game's PAL 320x256 display (the default)
  *   --ntsc     NTSC chipset and the game's NTSC 320x200 display (CONQUER NTSC)
- *   --intro    PlayIntro=yes in CONQUER.INI: the first start as in the package with the videos
+ *   --intro    PlayIntro=yes in CONQUER.INI (for Red Alert PlayIntroDisk1 and PlayIntroDisk2 in
+ *              REDALERT.INI): the first start as in the package with the videos
  *              (the intro video, then straight to the side selection)
  *   --wb       start the game from Workbench (SYS:WBStartup) instead of the Shell, through
  *              a project icon; the display choice is its tool type (NTSC with --ntsc)
@@ -96,7 +97,7 @@ execFileSync(strip, ["-o", path.join(boot, "CONQUER"), exe]);
 fs.rmSync(path.join(boot, ra ? "CONQUER.INI" : "REDALERT.INI"), { force: true });
 fs.writeFileSync(
   path.join(boot, ra ? "REDALERT.INI" : "CONQUER.INI"),
-  ["[Paths]", "DataPath=DH1:", "", "[Video]", "Windowed=no", "HardwareCursor=no", ...(ra ? ["DOSMode=yes"] : []), "", "[Intro]", `PlayIntro=${intro ? "yes" : "no"}`, "", ...iniLines, ""].join("\n"),
+  ["[Paths]", "DataPath=DH1:", "", "[Video]", "Windowed=no", "HardwareCursor=no", ...(ra ? ["DOSMode=yes"] : []), "", "[Intro]", ...(ra ? ["PlayIntroDisk1", "PlayIntroDisk2"] : ["PlayIntro"]).map((k) => `${k}=${intro ? "yes" : "no"}`), "", ...iniLines, ""].join("\n"),
 );
 fs.writeFileSync(
   path.join(boot, "S/Startup-Sequence"),

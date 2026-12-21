@@ -320,6 +320,20 @@ bool Start_Scenario(char* name, bool briefing)
     // BG	Theme.Queue_Song(THEME_QUIET);
     Theme.Stop();
     IsTanyaDead = SaveTanya;
+#ifdef __amigaos__
+    /*
+    ** Amiga: both discs' MAIN.MIX have every mission, but only the side's own disc has its
+    ** videos. As the original's FIXIT_FORCE_CD (commented out in Do_Win): Allied missions
+    ** (SCG) from disc 0 (disk1/ or allied/), Soviet ones (SCU) from disc 1 (disk2/ or soviet/).
+    ** Without that disc's data the current one stays.
+    */
+    if (Session.Type == GAME_NORMAL && name != nullptr && strlen(name) > 2) {
+        char side = (char)toupper((unsigned char)name[2]);
+        if (side == 'G' || side == 'U') {
+            Force_CD_Available(side == 'G' ? 0 : 1);
+        }
+    }
+#endif
     if (!Read_Scenario(name)) {
         return (false);
     }

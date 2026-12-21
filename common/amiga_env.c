@@ -139,6 +139,39 @@ static int serial_word(const char* s)
     return 0;
 }
 
+/*
+** Red Alert: which disc's data the game starts with, as the CD that was in the drive
+** (disk1/ or allied/: Allied, disk2/ or soviet/: Soviet). It decides the first start's
+** intro and campaign. 0: not given (the game takes disc 1).
+**   DISC=1, DISC=2, ALLIED, SOVIET (Shell argument or tool type)
+** Tiberian Dawn ignores it.
+*/
+int Amiga_Disc = 0;
+
+/* 1 if s chooses the disc (and takes it), else 0. */
+static int disc_word(const char* s)
+{
+    while (*s == '-') {
+        s++;
+    }
+    if (strnicmp(s, "DISC=", 5) == 0 || strnicmp(s, "DISK=", 5) == 0) {
+        int d = atoi(s + 5);
+        if (d == 1 || d == 2) {
+            Amiga_Disc = d;
+        }
+        return 1;
+    }
+    if (stricmp(s, "ALLIED") == 0 || stricmp(s, "ALLIES") == 0) {
+        Amiga_Disc = 1;
+        return 1;
+    }
+    if (stricmp(s, "SOVIET") == 0) {
+        Amiga_Disc = 2;
+        return 1;
+    }
+    return 0;
+}
+
 struct Library* IconBase;
 extern struct WBStartup* _WBenchMsg;
 
@@ -175,7 +208,7 @@ static void read_tool_types(struct WBArg* arg)
             int d = display_word(*tt);
             if (d >= 0) {
                 Amiga_Pal = d;
-            } else {
+            } else if (!disc_word(*tt)) {
                 serial_word(*tt);
             }
         }
@@ -213,7 +246,7 @@ void Amiga_Parse_Display(int* argc, char*** argv)
         int d = display_word((*argv)[i]);
         if (d >= 0) {
             Amiga_Pal = d;
-        } else if (!serial_word((*argv)[i])) {
+        } else if (!disc_word((*argv)[i]) && !serial_word((*argv)[i])) {
             (*argv)[out++] = (*argv)[i];
         }
     }

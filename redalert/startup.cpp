@@ -290,6 +290,16 @@ int DLL_Startup(const char* command_line_in)
 #ifdef __amigaos__
 extern "C" int Amiga_Set_Priority(void);                       // amiga_env.c
 extern "C" void Amiga_Parse_Display(int* argc, char*** argv); // amiga_env.c
+extern "C" int Amiga_Disc;                                     // amiga_env.c
+/*
+** The Allied and Soviet icons start the game as from either CD, and each plays its own
+** intro and first mission the first time, as a new installation did: the flag is kept
+** per disc (PlayIntroDisk1, PlayIntroDisk2) instead of the one PlayIntro.
+*/
+static const char* Amiga_Play_Intro_Key(void)
+{
+    return Amiga_Disc == 2 ? "PlayIntroDisk2" : "PlayIntroDisk1";
+}
 extern "C" int Amiga_Pal;
 #include "common/amiga_version.h"
 #endif
@@ -495,7 +505,11 @@ int main(int argc, char* argv[])
         **	configuration file says "no", then don't run the intro.
         */
         if (!Special.IsFromInstall) {
+#ifdef __amigaos__
+            Special.IsFromInstall = ini.Get_Bool("Intro", Amiga_Play_Intro_Key(), true);
+#else
             Special.IsFromInstall = ini.Get_Bool("Intro", "PlayIntro", true);
+#endif
         }
         SlowPalette = ini.Get_Bool("Options", "SlowPalette", false);
 
@@ -506,7 +520,11 @@ int main(int argc, char* argv[])
         if (Special.IsFromInstall) {
             BreakoutAllowed = true;
             //				BreakoutAllowed = false;
+#ifdef __amigaos__
+            ini.Put_Bool("Intro", Amiga_Play_Intro_Key(), false);
+#else
             ini.Put_Bool("Intro", "PlayIntro", false);
+#endif
             ini.Save(cfile);
         }
 

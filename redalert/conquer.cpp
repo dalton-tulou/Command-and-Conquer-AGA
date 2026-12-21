@@ -3980,18 +3980,44 @@ static void Reinit_Secondary_Mixfiles()
  */
 static int LastCD = -1;
 
+#ifdef __amigaos__
+extern "C" int Amiga_Disc;
+
+/*
+** Amiga: the discs' data can also be in disk1/ (Allied) and disk2/ (Soviet) next to the
+** game, as TD's (both archives are called MAIN.MIX). Tried before allied/ and soviet/.
+*/
+static const char* const Amiga_Disk_Labels[CD_COUNT] = {"disk1", "disk2", nullptr, nullptr, nullptr};
+
+static const char* Local_Dir_Label(const char* const* labels, const std::string& base, int cd)
+{
+    if (Amiga_Disk_Labels[cd] != nullptr) {
+        std::string path = Paths.Concatenate_Paths(base.c_str(), Amiga_Disk_Labels[cd]);
+        if (RawFileClass(path.c_str()).Is_Directory()) {
+            return Amiga_Disk_Labels[cd];
+        }
+    }
+    return labels[cd];
+}
+#endif
+
 static bool Change_Local_Dir(int cd)
 {
     static bool _initialised = false;
     static unsigned _detected = 0;
     static const char* _vol_labels[CD_COUNT] = {"allied", "soviet", "counterstrike", "aftermath", "."};
     std::string paths[3] = {Paths.User_Path(), Paths.Data_Path(), Paths.Program_Path()};
+#ifdef __amigaos__
+#define LOCAL_LABEL(i, j) Local_Dir_Label(_vol_labels, paths[j], i)
+#else
+#define LOCAL_LABEL(i, j) _vol_labels[i]
+#endif
 
     // Detect which if any of the discs have had their data copied to an appropriate local folder.
     if (!_initialised) {
         for (int i = 0; i < CD_COUNT; ++i) {
             for (int j = 0; j < 3; ++j) {
-                std::string path = Paths.Concatenate_Paths(paths[j].c_str(), _vol_labels[i]);
+                std::string path = Paths.Concatenate_Paths(paths[j].c_str(), LOCAL_LABEL(i, j));
                 RawFileClass vol(path.c_str());
 
                 if (vol.Is_Directory()) {
@@ -4033,6 +4059,19 @@ static bool Change_Local_Dir(int cd)
                 break;
             }
         }
+#ifdef __amigaos__
+        /*
+        ** Amiga: the disc "in the drive" is the one the launcher chose (DISC=1/2, ALLIED,
+        ** SOVIET: Amiga_Disc), otherwise disc 1 (Allied), as when the game was started
+        ** with CD 1. A disc whose data is missing is not taken.
+        */
+        {
+            int wanted = (Amiga_Disc == 2) ? 1 : 0;
+            if (_detected & (1 << wanted)) {
+                cd = wanted;
+            }
+        }
+#endif
     }
 
     // This condition handles a request for either expansion disk, if we have one initialised already we are good to go.
@@ -4058,7 +4097,7 @@ static bool Change_Local_Dir(int cd)
     // If the data from the CD we want was detected, then double check it and set it as though we used the -CD command line.
     if (_detected & (1 << cd)) {
         for (int j = 0; j < 3; ++j) {
-            std::string path = Paths.Concatenate_Paths(paths[j].c_str(), _vol_labels[cd]);
+            std::string path = Paths.Concatenate_Paths(paths[j].c_str(), LOCAL_LABEL(cd, j));
             RawFileClass vol(path.c_str());
 
             if (vol.Is_Directory()) {
@@ -4068,6 +4107,10 @@ static bool Change_Local_Dir(int cd)
 
                 // The file should be available if we reached this point.
                 assert(CCFileClass("MAIN.MIX").Is_Available());
+#ifdef __amigaos__
+                DBG_INFO("Disc data: %s", path.c_str());
+                Amiga_File_Stats("before the disc data");
+#endif
 
                 CurrentCD = cd;
                 LastCD = cd;
@@ -4081,6 +4124,7 @@ static bool Change_Local_Dir(int cd)
     }
 
     return false;
+#undef LOCAL_LABEL
 }
 
 bool Force_CD_Available(int cd_desired) //	ajw
