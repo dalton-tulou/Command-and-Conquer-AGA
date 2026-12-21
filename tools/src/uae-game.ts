@@ -21,6 +21,7 @@
  *              machines can run at once (see uae-nullmodem.ts)
  *   --serial-port N  the Amiga serial port listens on TCP 127.0.0.1:N
  *   --arg WORD extra Shell argument for CONQUER (e.g. BAUD=19200)
+ *   --ini LINE extra line at the end of CONQUER.INI (e.g. --ini [SDLHotkeys] --ini KeyScrollUp=273)
  *
  * Paths can be overridden with FS_UAE, UAE_KICKSTART, UAE_WORKBENCH (Workbench
  * directory), GAME_DATA (MIX files), GAME_BUILD (cross build directory) and
@@ -42,6 +43,7 @@ let intro = false;
 let instance = "";
 let serialPort = 0;
 const gameArgs: string[] = [];
+const iniLines: string[] = [];
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--env") envs.push(args[++i]);
   else if (args[i] === "--seconds") seconds = Number(args[++i]);
@@ -52,6 +54,7 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i] === "--instance") instance = args[++i];
   else if (args[i] === "--serial-port") serialPort = Number(args[++i]);
   else if (args[i] === "--arg") gameArgs.push(args[++i]);
+  else if (args[i] === "--ini") iniLines.push(args[++i]);
   else {
     console.error(`unknown argument ${args[i]}`);
     process.exit(1);
@@ -89,7 +92,7 @@ fs.mkdirSync(path.join(boot, "S"), { recursive: true });
 execFileSync(strip, ["-o", path.join(boot, "CONQUER"), exe]);
 fs.writeFileSync(
   path.join(boot, "CONQUER.INI"),
-  ["[Paths]", "DataPath=DH1:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "", "[Intro]", `PlayIntro=${intro ? "yes" : "no"}`, ""].join("\n"),
+  ["[Paths]", "DataPath=DH1:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "", "[Intro]", `PlayIntro=${intro ? "yes" : "no"}`, "", ...iniLines, ""].join("\n"),
 );
 fs.writeFileSync(
   path.join(boot, "S/Startup-Sequence"),
