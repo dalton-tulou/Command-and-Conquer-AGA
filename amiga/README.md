@@ -14,12 +14,12 @@ The game is cross-compiled for AmigaOS (68060 with FPU, AGA) and runs in FS-UAE.
 
 ## Version
 
-The port's version number is in `common/amiga_version.h` (`AMIGA_VERSION`, now 0.1, and the
+The port's version number is in `common/amiga_version.h` (`AMIGA_VERSION`, now 0.2, and the
 date). Raise it for every release and change the version line at the top of the players'
-`amiga/ReadMe.txt` at the same time. The number shows:
-- at the bottom right of the main menu and in the options menu, as `V0.1 R19 0589079`
+`amiga/ReadMe.txt` at the same time. Each release is tagged `release/td/<version>` in git. The number shows:
+- at the bottom right of the main menu and in the options menu, as `V0.2 R19 0589079`
   (`R` is the number of commits and last comes the commit; `~` before it means uncommitted changes),
-- in the Shell with `Version CONQUER` (the string `$VER: CONQUER 0.1 (16.12.2026)` in
+- in the Shell with `Version CONQUER` (the string `$VER: CONQUER 0.2 (21.12.2026)` in
   `amiga_version.c`),
 - at the start of `debug.log`.
 
