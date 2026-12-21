@@ -244,6 +244,28 @@ as `data-dos/`. LhA on Workbench 3.1 in FS-UAE unpacked the minimal archive ("al
 and the game started from the drawer. Not yet tried: Firefox and Safari, a RAR of the C&C
 discs, and a real Amiga.
 
+Each page has tabs at the top for the two games. Red Alert's page is `web/redalert`, with the
+same scripts, which read what differs between the games from `build.json`:
+
+```bash
+cd tools && GAME_BUILD=../build-m68k-ra npx tsx src/pages.ts --ra
+```
+
+builds it in `build-m68k-ra/pages` from the Red Alert build of the branch `redalert`
+(`GAME_BUILD` points at it). `--publish` puts it in `redalert/` on `gh-pages`, and Tiberian
+Dawn's page leaves that folder in place. The archive `redalert.lha` holds the drawer `REDALERT`
+with `REDALERT`, `ReadMe.txt` (`amiga/ReadMe-RedAlert.txt`), the project icons `Allied.info`
+and `Soviet.info` (tool types `DISC=1` or `DISC=2` and `DISPLAY`; the sides' emblems from
+`ref/icon/ra-candidates/emblems-v3/allied-1.png` and `soviet-1.png`), `REDALERT.INI`
+(`DOSMode=yes`, both intros on), `REDALERT.MIX` from either disc, and each disc's `MAIN.MIX` in
+`disk1/` (Allied, volume `CD1`) and `disk2/` (Soviet, `CD2`). There is no choice without the
+videos: they are inside `MAIN.MIX`, which is encrypted. `REDALERT.MIX` is checked by SHA-256,
+the `MAIN.MIX` files by size. Without disc 2 the Soviet icon is left out.
+
+Tested in the browser pane with the two ISO images of EA's 1999 re-release: both discs were
+recognised, and every entry of the 936 MB archive had the right path and CRC. Not yet tried:
+unpacking it with `lha` or on an Amiga.
+
 ## Screen and input
 
 The main loop, the ticks, VBlank and what happens over time are described in

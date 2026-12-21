@@ -1,20 +1,27 @@
 /*
- * The installer page: reads the two DOS discs (ISO images, or archives such as RAR that hold
- * them), checks the files against the list in build.json and writes conquer.lha: the game
- * (base.lha, made by tools/src/pages.ts) followed by its icon (icon-pal.info or
- * icon-ntsc.info, for the chosen display mode), CONQUER.INI and the MIX files, stored.
- * Nothing leaves the browser.
+ * The installer page, for Tiberian Dawn (web/install) and Red Alert (web/redalert): reads
+ * the game's two discs (ISO images, or archives such as RAR that hold them), checks the files
+ * against the list in build.json and writes the archive (conquer.lha, redalert.lha): the game
+ * (base.lha, made by tools/src/pages.ts) followed by its icons (for the chosen display
+ * mode), the INI file and the MIX files, stored. build.json says what differs between the
+ * games. Nothing leaves the browser.
+ *
+ * The page has an element per disc with the disc's key as id (gdi, nod; allied, soviet), and
+ * may leave out the choice between minimal and videos (Red Alert's videos are inside MAIN.MIX).
  */
 import { isIso, readIso } from "./iso.js";
 import { crc16Blob, end, storedHeader } from "./lha.js";
 
 const $ = (id) => document.getElementById(id);
 const build = await fetch("build.json").then((r) => r.json());
-const discs = { gdi: null, nod: null };
+const keys = Object.keys(build.discs);
+const required = keys.find((k) => build.discs[k].required);
+const discs = Object.fromEntries(keys.map((k) => [k, null]));
 let busy = false;
 let lastUrl = null;
 
 $("version").textContent = `Game version ${build.version}, built ${build.date} (${build.commit}).`;
+$("make").textContent = `Make ${build.archive}`;
 
 const mb = (n) => `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB`;
 const basename = (p) => p.split("/").pop();
@@ -56,13 +63,13 @@ async function openInput(file) {
   }
 }
 
-/** "gdi", "nod" or null, from the volume label or the size of GENERAL.MIX. */
+/** The disc's key (gdi, nod, allied, soviet) or null, from the volume label or the size of a file. */
 function whichDisc(disc) {
-  for (const key of ["gdi", "nod"]) if (disc.label === build.discs[key].label) return key;
-  const general = find(disc, "GENERAL.MIX");
-  for (const key of ["gdi", "nod"]) {
-    const want = build.discs[key].files.find((f) => f.name === "GENERAL.MIX");
-    if (general && general.blob.size === want.size) return key;
+  for (const key of keys) if (disc.label === build.discs[key].label) return key;
+  const file = find(disc, build.identify);
+  for (const key of keys) {
+    const want = build.discs[key].files.find((f) => f.name === build.identify);
+    if (file && file.blob.size === want.size) return key;
   }
   return null;
 }
@@ -89,7 +96,7 @@ async function check(key, disc) {
       missing.push(want.name);
     } else if (f.blob.size !== want.size) {
       unknown.push(want.name);
-    } else if (!want.movie) {
+    } else if (!want.quick) {
       say(`Checking ${want.name}…`);
       if ((await sha256(f.blob)) !== want.sha256) unknown.push(want.name);
     }
@@ -107,12 +114,12 @@ async function addFiles(files) {
       for (const disc of await openInput(file)) {
         const key = whichDisc(disc);
         if (!key) {
-          throw new Error(`${disc.source} (volume "${disc.label}") is not disc 1 or 2 of Command & Conquer for DOS.`);
+          throw new Error(`${disc.source} (volume "${disc.label}") is not ${keys.map((k) => build.discs[k].title).join(" or ")} of ${build.game}.`);
         }
         discs[key] = { ...disc, ...(await check(key, disc)) };
       }
     }
-    say(discs.gdi ? "" : "Now disc 1 (GDI) is needed.");
+    say(discs[required] ? "" : `Now ${build.discs[required].title} is needed.`);
   } catch (e) {
     console.error(e);
     say(e.message, "error");
@@ -124,19 +131,23 @@ async function addFiles(files) {
 
 /* ---- The archive ---- */
 
-/** [path in the archive, file on the disc] for the chosen package. */
+/** [path in the archive, file on the disc] for the chosen package; a file on both discs once. */
 function contents(videos) {
-  const out = [];
-  for (const key of ["gdi", "nod"]) {
+  const out = new Map();
+  for (const key of keys) {
     const disc = discs[key];
     if (!disc) continue;
     for (const want of build.discs[key].files) {
       const f = find(disc, want.name);
-      if (f && (videos || !want.movie)) out.push([`CONQUER/${want.to}`, f]);
+      const to = `${build.drawer}/${want.to}`;
+      if (f && (videos || !want.movie) && !out.has(to)) out.set(to, f);
     }
   }
-  return out;
+  return [...out];
 }
+
+/** True when the page offers the videos and they are chosen, or the page has no choice. */
+const withVideos = () => !$("videos") || $("videos").checked;
 
 /** Writes the parts to a file chosen with showSaveFilePicker, piece by piece. */
 async function save(handle, parts, size) {
@@ -160,7 +171,7 @@ async function save(handle, parts, size) {
 }
 
 async function makeArchive() {
-  const videos = $("videos").checked;
+  const videos = withVideos();
   const display = $("ntsc").checked ? "ntsc" : "pal";
   /*
    * Where the browser can write a file (Chrome, Edge), it is chosen first and written piece
@@ -169,7 +180,7 @@ async function makeArchive() {
   let handle = null;
   if (window.showSaveFilePicker) {
     try {
-      handle = await window.showSaveFilePicker({ suggestedName: "conquer.lha" });
+      handle = await window.showSaveFilePicker({ suggestedName: build.archive });
     } catch (e) {
       if (e.name === "AbortError") return;
       throw e;
@@ -181,14 +192,17 @@ async function makeArchive() {
   try {
     const base = new Uint8Array(await fetch("base.lha").then((r) => r.arrayBuffer()));
     if (base[base.length - 1] !== 0) throw new Error("base.lha is damaged.");
-    const icon = await fetch(`icon-${display}.info`).then((r) => r.blob());
-
-    const ini = ["[Paths]", "DataPath=PROGDIR:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "",
-      "[Intro]", `PlayIntro=${videos ? "yes" : "no"}`, ""].join("\n");
     const now = new Date();
+    const icons = [];
+    for (const icon of build.icons) {
+      if (icon.disc && !discs[icon.disc]) continue;
+      const blob = await fetch(icon.file.replace("{display}", display)).then((r) => r.blob());
+      icons.push([icon.to, { blob, time: now }]);
+    }
+    const ini = build.ini.join("\n").replaceAll("{videos}", videos ? "yes" : "no");
     const entries = [
-      ["CONQUER/CONQUER.info", { blob: icon, time: now }],
-      ["CONQUER/CONQUER.INI", { blob: new Blob([ini]), time: now }],
+      ...icons,
+      [`${build.drawer}/${build.drawer}.INI`, { blob: new Blob([ini]), time: now }],
       ...contents(videos),
     ];
 
@@ -215,8 +229,8 @@ async function makeArchive() {
     lastUrl = URL.createObjectURL(archive);
     const link = $("download");
     link.href = lastUrl;
-    link.download = "conquer.lha";
-    link.textContent = `Save conquer.lha (${mb(archive.size)})`;
+    link.download = build.archive;
+    link.textContent = `Save ${build.archive} (${mb(archive.size)})`;
     link.hidden = false;
     link.click();
     say("Done. If the download did not start, use the button.", "ok");
@@ -232,25 +246,27 @@ async function makeArchive() {
 /* ---- The page ---- */
 
 function render() {
-  for (const key of ["gdi", "nod"]) {
+  for (const key of keys) {
     const disc = discs[key];
     const el = $(key);
     el.classList.toggle("have", !!disc);
     const notes = [];
     if (disc) {
       if (disc.missing.length) notes.push(`Missing: ${disc.missing.join(", ")}.`);
-      if (disc.unknown.length) notes.push(`Not the known v1.22 file: ${disc.unknown.join(", ")}. The game may not work with it.`);
+      if (disc.unknown.length) notes.push(`Not the known file: ${disc.unknown.join(", ")}. The game may not work with it.`);
     }
     el.querySelector(".source").textContent = disc ? disc.source : "not added yet";
     el.querySelector(".notes").textContent = notes.join(" ");
   }
 
-  const gdiOk = discs.gdi && !discs.gdi.missing.some((n) => !build.discs.gdi.files.find((f) => f.name === n).movie);
+  const have = discs[required];
+  const ok = have && !have.missing.some((n) => !build.discs[required].files.find((f) => f.name === n).movie);
   const size = (videos) => build.baseSize + contents(videos).reduce((n, [, f]) => n + f.blob.size, 0);
-  $("size-min").textContent = discs.gdi ? mb(size(false)) : "";
-  $("size-videos").textContent = discs.gdi ? mb(size(true)) : "";
-  $("make").disabled = busy || !gdiOk;
-  $("nod-warning").hidden = !discs.gdi || !!discs.nod;
+  for (const [id, videos] of [["size-min", false], ["size-videos", true], ["size", true]]) {
+    if ($(id)) $(id).textContent = have ? mb(size(videos)) : "";
+  }
+  $("make").disabled = busy || !ok;
+  $("second-warning").hidden = !have || keys.every((k) => discs[k]);
   document.body.classList.toggle("busy", busy);
 }
 
@@ -274,5 +290,5 @@ document.addEventListener("drop", (e) => {
   addFiles([...e.dataTransfer.files]);
 });
 $("make").addEventListener("click", makeArchive);
-for (const id of ["minimal", "videos", "pal", "ntsc"]) $(id).addEventListener("change", () => { $("download").hidden = true; });
+for (const id of ["minimal", "videos", "pal", "ntsc"]) $(id)?.addEventListener("change", () => { $("download").hidden = true; });
 render();

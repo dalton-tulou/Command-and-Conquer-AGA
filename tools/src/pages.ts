@@ -1,43 +1,87 @@
 /*
- * Builds the installer page for GitHub Pages in build-m68k/pages: web/install with
- * libarchive.js, and
+ * Builds the installer pages for GitHub Pages: web/install with libarchive.js for Tiberian
+ * Dawn (in build-m68k/pages), or with --ra web/redalert and the same scripts for Red Alert
+ * (in build-m68k-ra/pages, published to the folder redalert/ of the site). Each has
  *
- *   base.lha    CONQUER/CONQUER (the game, stripped) and CONQUER/ReadMe.txt, compressed
- *               with lha; the page adds CONQUER.info, CONQUER.INI and the MIX files from
- *               the player's discs after them
- *   icon-pal.info, icon-ntsc.info
- *               the game's icon (the logo from the title screen,
- *               ref/icon/conquer-logo-200x100-v3.png) with the tool type DISPLAY=PAL or
- *               DISPLAY=NTSC, as the player chooses on the page
- *   build.json  the version, and the discs' files with size and SHA-256 from
+ *   base.lha    the game (stripped) and its ReadMe.txt in the game's drawer, compressed with
+ *               lha; the page adds the icons, the INI file and the MIX files from the
+ *               player's discs after them
+ *   *.info      the icons, one per display mode (PAL, NTSC), as the player chooses on the
+ *               page. Tiberian Dawn: the game's icon, the logo from the title screen in the
+ *               MagicWB colours (ref/icon/conquer-logo-200x100-magicwb.png). Red Alert: the
+ *               project icons Allied and Soviet (the sides' emblems, ref/icon/ra-candidates/
+ *               emblems-v3/allied-1.png and soviet-1.png) that start REDALERT from disc 1 or 2
+ *   build.json  what the page needs to know: the version, the drawer and archive names, the
+ *               INI file, the icons, and the discs' files with size and SHA-256 from
  *               amiga/ORIGINAL-FILES.md, so the page can check them
  *
- * Usage: tsx src/pages.ts [--publish]
- *   --publish  also commit the page to the branch gh-pages (made if missing); pushing it is
- *              left to you: git push origin gh-pages
+ * Usage: tsx src/pages.ts [--ra] [--publish]
+ *   --ra       Red Alert instead of Tiberian Dawn
+ *   --publish  also commit the page to the branch gh-pages (made if missing): Tiberian Dawn
+ *              at the top, Red Alert in redalert/, each leaving the other in place. Pushing
+ *              it is left to you: git push origin gh-pages
  *
  * Needs lha (LHa for UNIX) and the cross build, as amiga-package.ts does. Look at the page
- * with: node serve.mjs ../build-m68k/pages
+ * with: node serve.mjs ../build-m68k/pages (or ../build-m68k-ra/pages)
  */
-import { gameIcon, logoIconPng } from "./amiga-icon.ts";
+import { amigaIcon, gameIcon, iconPictureFromPng, logoIconPng } from "./amiga-icon.ts";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+const ra = process.argv.includes("--ra");
 const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
-const build = path.resolve(process.env.GAME_BUILD ?? path.join(repo, "build-m68k"));
-const exe = path.join(build, "vanillatd");
+const build = path.resolve(process.env.GAME_BUILD ?? path.join(repo, ra ? "build-m68k-ra" : "build-m68k"));
+const exe = path.join(build, ra ? "vanillara" : "vanillatd");
 const gccPrefix = process.env.AMIGA_GCC_PREFIX ?? path.join(os.homedir(), "opt/amiga-gcc/16.2-rc27");
 const strip = path.join(gccPrefix, "bin/m68k-amigaos-strip");
-const libarchive = path.join(repo, "tools/node_modules/libarchive.js/dist");
+const libarchive = path.join(process.env.LIBARCHIVE_JS ?? path.join(repo, "tools/node_modules/libarchive.js/dist"));
 const out = path.join(build, "pages");
+const emblems = path.join(repo, "ref/icon/ra-candidates/emblems-v3");
+const alliedPng = path.join(emblems, "allied-1.png");
+const sovietPng = path.join(emblems, "soviet-1.png");
+
+/* What differs between the games. */
+const game = ra
+  ? {
+      name: "Red Alert",
+      drawer: "REDALERT",
+      readme: "amiga/ReadMe-RedAlert.txt",
+      page: "web/redalert",
+      site: "redalert",
+      pictures: [["the Allied emblem", alliedPng], ["the Soviet emblem", sovietPng]],
+      /* One line per side's intro: the videos are inside MAIN.MIX, so they are always there. */
+      ini: ["[Paths]", "DataPath=PROGDIR:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "DOSMode=yes", "",
+        "[Intro]", "PlayIntroDisk1=yes", "PlayIntroDisk2=yes", ""],
+      identify: "MAIN.MIX",
+      discs: {
+        allied: { label: "CD1", title: "Disc 1 (Allied)", required: true, dirs: { "data-ra/": "", "data-ra/allied/": "disk1/" } },
+        soviet: { label: "CD2", title: "Disc 2 (Soviet)", required: false, dirs: { "data-ra/": "", "data-ra/soviet/": "disk2/" } },
+      },
+    }
+  : {
+      name: "Tiberian Dawn",
+      drawer: "CONQUER",
+      readme: "amiga/ReadMe.txt",
+      page: "web/install",
+      site: "",
+      pictures: [["the logo icon (logo-icon.ts)", logoIconPng]],
+      ini: ["[Paths]", "DataPath=PROGDIR:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "",
+        "[Intro]", "PlayIntro={videos}", ""],
+      identify: "GENERAL.MIX",
+      discs: {
+        gdi: { label: "GDI", title: "Disc 1 (GDI)", required: true, dirs: { "data-dos/": "", "data-dos/disk1/": "disk1/" } },
+        nod: { label: "NOD", title: "Disc 2 (Nod)", required: false, dirs: { "data-dos/disk2/": "disk2/" } },
+      },
+    };
 
 for (const [what, p] of [
-  ["vanillatd (cross build)", exe],
+  [ra ? "vanillara (cross build)" : "vanillatd (cross build)", exe],
   ["m68k-amigaos-strip", strip],
   ["libarchive.js (npm install in tools/)", libarchive],
-  ["the logo icon (logo-icon.ts)", logoIconPng],
+  ["the player's ReadMe", path.join(repo, game.readme)],
+  ...game.pictures,
 ]) {
   if (!fs.existsSync(p)) {
     console.error(`${what} not found: ${p}`);
@@ -48,9 +92,15 @@ for (const [what, p] of [
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
-/* The page and libarchive.js (its worker and wasm next to it, where it looks for them). */
+/*
+ * The page: the scripts of web/install, the game's own page (web/install or web/redalert)
+ * over them, and libarchive.js (its worker and wasm next to it, where it looks for them).
+ */
 for (const name of fs.readdirSync(path.join(repo, "web/install"))) {
-  fs.copyFileSync(path.join(repo, "web/install", name), path.join(out, name));
+  if (name.endsWith(".js")) fs.copyFileSync(path.join(repo, "web/install", name), path.join(out, name));
+}
+for (const name of fs.readdirSync(path.join(repo, game.page))) {
+  fs.copyFileSync(path.join(repo, game.page, name), path.join(out, name));
 }
 for (const name of ["libarchive.js", "worker-bundle.js", "libarchive.wasm"]) {
   fs.copyFileSync(path.join(libarchive, name), path.join(out, name));
@@ -59,62 +109,111 @@ fs.writeFileSync(path.join(out, ".nojekyll"), "");
 
 /* base.lha: the game's own files, compressed. */
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), "cnc-pages-"));
-fs.mkdirSync(path.join(stage, "CONQUER"));
-execFileSync(strip, ["-o", path.join(stage, "CONQUER/CONQUER"), exe]);
-fs.chmodSync(path.join(stage, "CONQUER/CONQUER"), 0o755);
-/* The icon goes in by the page, with the display mode the player chose. */
-fs.writeFileSync(path.join(out, "icon-pal.info"), gameIcon(logoIconPng, "PAL"));
-fs.writeFileSync(path.join(out, "icon-ntsc.info"), gameIcon(logoIconPng, "NTSC"));
-fs.copyFileSync(path.join(repo, "amiga/ReadMe.txt"), path.join(stage, "CONQUER/ReadMe.txt"));
-execFileSync("lha", ["-c2q", path.join(out, "base.lha"), "CONQUER/CONQUER", "CONQUER/ReadMe.txt"], { cwd: stage });
+const drawer = path.join(stage, game.drawer);
+fs.mkdirSync(drawer);
+execFileSync(strip, ["-o", path.join(drawer, game.drawer), exe]);
+fs.chmodSync(path.join(drawer, game.drawer), 0o755);
+fs.copyFileSync(path.join(repo, game.readme), path.join(drawer, "ReadMe.txt"));
+execFileSync("lha", ["-c2q", path.join(out, "base.lha"), `${game.drawer}/${game.drawer}`, `${game.drawer}/ReadMe.txt`], { cwd: stage });
 fs.rmSync(stage, { recursive: true });
 
-/* The discs' files, from the DOS sections of amiga/ORIGINAL-FILES.md. */
-interface Want { name: string; to: string; size: number; sha256: string; movie: boolean }
-const discs = { gdi: { label: "GDI", files: [] as Want[] }, nod: { label: "NOD", files: [] as Want[] } };
-let section: { disc: Want[]; dir: string } | null = null;
+/*
+ * The icons go in by the page, with the display mode the player chose: one file per icon
+ * and mode, {display} in the name standing for pal or ntsc. An icon with a disc is only put
+ * in when the player has that disc.
+ */
+interface Icon { to: string; file: string; disc?: string }
+const icons: Icon[] = [];
+for (const display of ["PAL", "NTSC"] as const) {
+  const other = display === "PAL" ? "NTSC" : "PAL";
+  const lower = display.toLowerCase();
+  if (!ra) {
+    fs.writeFileSync(path.join(out, `icon-${lower}.info`), gameIcon(logoIconPng, display));
+    continue;
+  }
+  /* Project icons: Workbench starts their default tool, which is found next to them. */
+  for (const [side, png, disc, key] of [["Allied", alliedPng, 1, "allied"], ["Soviet", sovietPng, 2, "soviet"]] as const) {
+    const icon = amigaIcon({
+      type: "project",
+      picture: iconPictureFromPng(png),
+      defaultTool: game.drawer,
+      toolTypes: [`DISC=${disc}`, `DISPLAY=${display}`, `(DISPLAY=${other})`],
+    });
+    fs.writeFileSync(path.join(out, `${side.toLowerCase()}-${lower}.info`), icon);
+    if (display === "PAL") icons.push({ to: `${game.drawer}/${side}.info`, file: `${side.toLowerCase()}-{display}.info`, disc: key });
+  }
+}
+if (!ra) icons.push({ to: `${game.drawer}/${game.drawer}.info`, file: "icon-{display}.info" });
+
+/*
+ * The discs' files, from amiga/ORIGINAL-FILES.md: the files marked as in the Amiga package
+ * in the directories of each disc. Videos and other big files are only checked by size on
+ * the page (hashing them takes long, and much memory).
+ */
+interface Want { name: string; to: string; size: number; sha256: string; movie: boolean; quick: boolean }
+type DiscKey = keyof typeof game.discs;
+const discs = Object.fromEntries(
+  Object.entries(game.discs).map(([key, d]) => [key, { label: d.label, title: d.title, required: d.required, files: [] as Want[] }]),
+) as Record<DiscKey, { label: string; title: string; required: boolean; files: Want[] }>;
+let section: { key: string; dir: string }[] = [];
 for (const line of fs.readFileSync(path.join(repo, "amiga/ORIGINAL-FILES.md"), "utf8").split("\n")) {
   const dir = line.match(/^Directory `([^`]+)`/)?.[1];
   if (dir !== undefined) {
-    section = {
-      "data-dos/": { disc: discs.gdi.files, dir: "" },
-      "data-dos/disk1/": { disc: discs.gdi.files, dir: "disk1/" },
-      "data-dos/disk2/": { disc: discs.nod.files, dir: "disk2/" },
-    }[dir.replace(/\/?$/, "/")] ?? null;
+    const d = dir.replace(/\/?$/, "/");
+    section = Object.entries(game.discs).flatMap(([key, disc]) =>
+      d in disc.dirs ? [{ key, dir: (disc.dirs as Record<string, string>)[d] }] : [],
+    );
     continue;
   }
   const row = line.match(/^\| (\S+\.MIX) \| (\d+) \| `([0-9a-f]{64})` \| x \|$/i);
-  if (section && row) {
-    section.disc.push({ name: row[1].toUpperCase(), to: section.dir + row[1].toLowerCase(), size: Number(row[2]), sha256: row[3], movie: /^MOVIES\./i.test(row[1]) });
+  if (!row) continue;
+  for (const { key, dir } of section) {
+    const movie = /^MOVIES\./i.test(row[1]);
+    const size = Number(row[2]);
+    discs[key as DiscKey].files.push({ name: row[1].toUpperCase(), to: dir + row[1].toLowerCase(), size, sha256: row[3], movie, quick: movie || size > 64 << 20 });
   }
 }
-if (discs.gdi.files.length !== 13 || discs.nod.files.length !== 2) {
-  console.error(`amiga/ORIGINAL-FILES.md: expected 13 + 2 DOS files, found ${discs.gdi.files.length} + ${discs.nod.files.length}`);
+const counts = Object.values(discs).map((d) => d.files.length);
+const expected = ra ? [2, 2] : [13, 2];
+if (counts.join() !== expected.join()) {
+  console.error(`amiga/ORIGINAL-FILES.md: expected ${expected.join(" + ")} files, found ${counts.join(" + ")}`);
   process.exit(1);
 }
 
 const version = fs.readFileSync(path.join(repo, "common/amiga_version.h"), "utf8").match(/AMIGA_VERSION\s+"([^"]+)"/)![1];
 const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
 const info = {
+  game: game.name,
   version,
   date: new Date().toISOString().slice(0, 10),
   commit: git("rev-parse", "--short", "HEAD") + (git("status", "--porcelain", "--untracked-files=no") ? "+" : ""),
-  baseSize: fs.statSync(path.join(out, "base.lha")).size + fs.statSync(path.join(out, "icon-pal.info")).size,
+  drawer: game.drawer,
+  archive: `${game.drawer.toLowerCase()}.lha`,
+  ini: game.ini,
+  icons,
+  identify: game.identify,
+  baseSize: fs.statSync(path.join(out, "base.lha")).size + icons.reduce((n, i) => n + fs.statSync(path.join(out, i.file.replace("{display}", "pal"))).size, 0),
   discs,
 };
 fs.writeFileSync(path.join(out, "build.json"), JSON.stringify(info, null, 1) + "\n");
-console.log(`${out}: version ${info.version} (${info.commit}), base.lha ${(info.baseSize / 1048576).toFixed(1)} MB`);
+console.log(`${out}: ${info.game} version ${info.version} (${info.commit}), base.lha ${(info.baseSize / 1048576).toFixed(1)} MB`);
 
-/* --publish: one commit on gh-pages with the page as it is now. */
+/*
+ * --publish: one commit on gh-pages with the page as it is now. Tiberian Dawn's page is the
+ * top of the site and Red Alert's is in redalert/; each replaces only its own files.
+ */
 if (process.argv.includes("--publish")) {
   const tree = fs.mkdtempSync(path.join(os.tmpdir(), "cnc-gh-pages-"));
   const exists = git("branch", "--list", "gh-pages") !== "";
   git("worktree", "add", ...(exists ? [tree, "gh-pages"] : ["--orphan", "-b", "gh-pages", tree]));
   try {
-    for (const name of fs.readdirSync(tree)) if (name !== ".git") fs.rmSync(path.join(tree, name), { recursive: true });
-    fs.cpSync(out, tree, { recursive: true });
+    const target = path.join(tree, game.site);
+    const keep = new Set([".git", "redalert"]);
+    if (game.site) fs.rmSync(target, { recursive: true, force: true });
+    else for (const name of fs.readdirSync(tree)) if (!keep.has(name)) fs.rmSync(path.join(tree, name), { recursive: true });
+    fs.cpSync(out, target, { recursive: true });
     execFileSync("git", ["add", "-A"], { cwd: tree });
-    execFileSync("git", ["commit", "-q", "-m", `Installer page for version ${info.version} (${info.commit})`], { cwd: tree, stdio: "inherit" });
+    execFileSync("git", ["commit", "-q", "-m", `${game.name} installer page for version ${info.version} (${info.commit})`], { cwd: tree, stdio: "inherit" });
     console.log("Committed to gh-pages. Push it with: git push origin gh-pages");
   } finally {
     git("worktree", "remove", "--force", tree);

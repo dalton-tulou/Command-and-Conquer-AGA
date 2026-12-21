@@ -85,3 +85,27 @@ Directory `data-dos/disk2/`.
 |---|---:|---|:---:|
 | GENERAL.MIX | 3374492 | `c5690bf38900dd32e63f35bb8c133372049e4332b2e2e2eaccd2fa24b2365e25` | x |
 | MOVIES.MIX | 408722240 | `86aac0123481b37dd5266391c3179e450d04e578e2b268aadde4c0a2b34957ad` | x |
+
+## Red Alert, EA re-release 1999 (freeware 2008), both discs, INSTALL/REDALERT.MIX
+
+Directory `data-ra/`.
+
+| File | Bytes | SHA-256 | Amiga |
+|---|---:|---|:---:|
+| REDALERT.MIX | 25046328 | `ad5ad68a08d1d6bb073324e91beb02543deeb9e1b8dca922f3cef768dda07b53` | x |
+
+## Red Alert, EA re-release 1999 (freeware 2008), Allied disc (CD1)
+
+Directory `data-ra/allied/`.
+
+| File | Bytes | SHA-256 | Amiga |
+|---|---:|---|:---:|
+| MAIN.MIX | 454605294 | `512beab10095f2422498f16ce468fca613bf6bec2a6257bbc18a1d01691d1482` | x |
+
+## Red Alert, EA re-release 1999 (freeware 2008), Soviet disc (CD2)
+
+Directory `data-ra/soviet/`.
+
+| File | Bytes | SHA-256 | Amiga |
+|---|---:|---|:---:|
+| MAIN.MIX | 500577414 | `cbcddf7fc75b2924728a2698307b97605557528b99e5f175d3d5de8f6c96de3c` | x |

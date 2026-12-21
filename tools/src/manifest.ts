@@ -23,9 +23,12 @@ const sources: Source[] = [
     { dir: "data-dos", release: "C&C DOS ENG v1.22, disk 1 (GDI) ISO" },
     { dir: "data-dos/disk1", release: "C&C DOS ENG v1.22, disk 1 (GDI) ISO, videos" },
     { dir: "data-dos/disk2", release: "C&C DOS ENG v1.22, disk 2 (Nod) ISO" },
+    { dir: "data-ra", release: "Red Alert, EA re-release 1999 (freeware 2008), both discs, INSTALL/REDALERT.MIX" },
+    { dir: "data-ra/allied", release: "Red Alert, EA re-release 1999 (freeware 2008), Allied disc (CD1)" },
+    { dir: "data-ra/soviet", release: "Red Alert, EA re-release 1999 (freeware 2008), Soviet disc (CD2)" },
 ];
 
-const packageDirs = ["build-m68k/package/CONQUER"].map((d) => join(root, d));
+const packageDirs = ["build-m68k/package/CONQUER", "build-m68k-ra/package/REDALERT"].map((d) => join(root, d));
 
 function sha256(path: string): string {
     return createHash("sha256").update(readFileSync(path)).digest("hex");

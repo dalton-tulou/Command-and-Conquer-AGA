@@ -70,10 +70,21 @@
   .shots img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
   .shots figcaption { color: var(--dim); font-size: .9rem; margin-top: .3rem; }
   @media (max-width: 34rem) { .discs, .shots { grid-template-columns: 1fr; } }
+  nav.games { display: flex; gap: .4rem; margin: 0 0 1.6rem; border-bottom: 1px solid var(--line); }
+  nav.games a {
+    padding: .45rem .9rem; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0;
+    color: var(--dim); text-decoration: none; font-weight: 600; margin-bottom: -1px;
+  }
+  nav.games a:hover { color: var(--text); }
+  nav.games a[aria-current] { color: var(--accent); background: var(--panel); border-color: var(--line); }
 </style>
 </head>
 <body>
 <main>
+  <nav class="games" aria-label="Game">
+    <a href="./" aria-current="page">Command &amp; Conquer</a>
+    <a href="redalert/">Red Alert</a>
+  </nav>
   <h1>Command &amp; Conquer <span>for the AGA Amiga</span></h1>
   <p class="lead">Make an LHA archive with the game and the data from your own discs, ready to
     unpack on the Amiga. Everything happens in this browser: the discs are not uploaded anywhere.</p>
@@ -95,7 +106,7 @@
     <div class="disc" id="gdi"><b>Disc 1 (GDI)</b><span class="source"></span><div class="notes"></div></div>
     <div class="disc" id="nod"><b>Disc 2 (Nod)</b><span class="source"></span><div class="notes"></div></div>
   </div>
-  <p class="warn" id="nod-warning" hidden>Without disc 2 the Nod campaign stops after mission 1, and
+  <p class="warn" id="second-warning" hidden>Without disc 2 the Nod campaign stops after mission 1, and
     only disc 1's videos can be included.</p>
 
   <h2>2. Choose what to install</h2>
