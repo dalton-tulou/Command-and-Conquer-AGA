@@ -1,0 +1,164 @@
+{
+ "game": "Tiberian Dawn",
+ "version": "0.2",
+ "date": "2026-12-21",
+ "commit": "9c7c828",
+ "drawer": "CONQUER",
+ "archive": "conquer.lha",
+ "ini": [
+  "[Paths]",
+  "DataPath=PROGDIR:",
+  "",
+  "[Video]",
+  "Windowed=no",
+  "HardwareCursor=no",
+  "",
+  "[Intro]",
+  "PlayIntro={videos}",
+  ""
+ ],
+ "icons": [
+  {
+   "to": "CONQUER/CONQUER.info",
+   "file": "icon-{display}.info"
+  }
+ ],
+ "identify": "GENERAL.MIX",
+ "baseSize": 965882,
+ "discs": {
+  "gdi": {
+   "label": "GDI",
+   "title": "Disc 1 (GDI)",
+   "required": true,
+   "files": [
+    {
+     "name": "AUD.MIX",
+     "to": "aud.mix",
+     "size": 1890646,
+     "sha256": "497f410042d5f122e60eb00bb079fb5b490f79ded7fd94a1a4eb85f80fcea2c9",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "CONQUER.MIX",
+     "to": "conquer.mix",
+     "size": 2271171,
+     "sha256": "cb04f14dd00759cc9350df4ffffa459f2704d89f93d796226c649df563975142",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "DESERT.MIX",
+     "to": "desert.mix",
+     "size": 677061,
+     "sha256": "0141d371bdb847e085984bca44a0f96cb2f2f410d5eba1410b8e498087954072",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "GENERAL.MIX",
+     "to": "general.mix",
+     "size": 3409291,
+     "sha256": "1323465ff0e5cf295988fffc0d2c6295f3ab84cc9d2adc83979bae523ee9c051",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "LOCAL.MIX",
+     "to": "local.mix",
+     "size": 114387,
+     "sha256": "bfb82755e5010cc752d43f47cb109154030e1f50f50a63156b45af9e80a2ec76",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "SCORES.MIX",
+     "to": "scores.mix",
+     "size": 39114329,
+     "sha256": "602b5d4ca7bad1a31f9f222ced77a4d186d9dc063ff5e8806d17f946d438e5b8",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "SETUP.MIX",
+     "to": "setup.mix",
+     "size": 1742070,
+     "sha256": "cdd242ae095fd4164b26c098f3ed10e77fbafec6450f7e3703c711f874dfa244",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "SOUNDS.MIX",
+     "to": "sounds.mix",
+     "size": 2121045,
+     "sha256": "37dc88345e68a5514722210bef0a87d6eaf9434be8ec64bb970d03ac521df5a8",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "SPEECH.MIX",
+     "to": "speech.mix",
+     "size": 947949,
+     "sha256": "4d5e730df355fed1420e85355abf18d1ef04f4015a45d9773c44e2b11e63e71d",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "TEMPERAT.MIX",
+     "to": "temperat.mix",
+     "size": 639607,
+     "sha256": "25b41e31ea7fddc34fa18d9561ca9807b9d0124ff7340e8f3a107461d041ce81",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "TRANSIT.MIX",
+     "to": "transit.mix",
+     "size": 4105646,
+     "sha256": "9ec1f850bff16430b8d7634f3de81862954fcd9b6468684397643fd1b3d85c78",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "WINTER.MIX",
+     "to": "winter.mix",
+     "size": 667385,
+     "sha256": "681f5aeb48751eb5e2c817ff9407b3176061d06c1fa3e5aeef71829a1b85a7fd",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "MOVIES.MIX",
+     "to": "disk1/movies.mix",
+     "size": 425266956,
+     "sha256": "142bcfcc988ce5fe354a34843dbff0fa534d30e197230326827a8489b293266f",
+     "movie": true,
+     "quick": true
+    }
+   ]
+  },
+  "nod": {
+   "label": "NOD",
+   "title": "Disc 2 (Nod)",
+   "required": false,
+   "files": [
+    {
+     "name": "GENERAL.MIX",
+     "to": "disk2/general.mix",
+     "size": 3374492,
+     "sha256": "c5690bf38900dd32e63f35bb8c133372049e4332b2e2e2eaccd2fa24b2365e25",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "MOVIES.MIX",
+     "to": "disk2/movies.mix",
+     "size": 408722240,
+     "sha256": "86aac0123481b37dd5266391c3179e450d04e578e2b268aadde4c0a2b34957ad",
+     "movie": true,
+     "quick": true
+    }
+   ]
+  }
+ }
+}
