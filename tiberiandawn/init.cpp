@@ -59,39 +59,16 @@
 static void Play_Intro(bool for_real = false);
 
 /*
-** The DOS score font SCOREFNT.FNT draws its letters in colors 2, 4, 6, 8 and 14, which the
-** original font palettes of the score, side choice and map screens map to green, yellow
-** and so on. Vanilla Conquer's palettes are the Windows ones, made for fonts in colors
-** 1-5, so move the font's colors there: 2,4,6,8,14 -> 1,2,3,4,5.
-** (Without this DOS mode used GRAD6FNT.FNT, which with these palettes draws gray letters
-** with a green outline.)
+** 320x200 uses the DOS score font SCOREFNT.FNT, as C&C for DOS: its letters are in colours
+** 8, 6, 4, 2 and 14 (top row to bottom), so the score, side choice, map and ending screens
+** pick the DOS font palettes in that mode. (Moving the colours to 1-5 for the Windows
+** palettes lost a row: Buffer_Print puts the foreground colour, TBLACK on these screens,
+** in entry 1. Without the DOS font this mode used GRAD6FNT.FNT, gray letters with a green
+** outline.)
 */
 static void* Load_DOS_Score_Font(void)
 {
-    unsigned char* font = (unsigned char*)Load_Alloc_Data(CCFileClass("SCOREFNT.FNT"));
-    if (!font) {
-        return nullptr;
-    }
-    static const unsigned char map[16] = {0, 1, 1, 3, 2, 5, 3, 7, 4, 9, 10, 11, 12, 13, 5, 15};
-    int offsets = le16toh(*(uint16_t*)(font + 6));
-    int widths = le16toh(*(uint16_t*)(font + 8));
-    int data = le16toh(*(uint16_t*)(font + 10));
-    int heights = le16toh(*(uint16_t*)(font + 12));
-    int count = font[17] + 1;
-    int end = data;
-    for (int c = 0; c < count; c++) {
-        int start = le16toh(*(uint16_t*)(font + offsets + c * 2));
-        int lines = le16toh(*(uint16_t*)(font + heights + c * 2)) >> 8;
-        int bytes = ((font[widths + c] + 1) >> 1) * lines;
-        if (start + bytes > end) {
-            end = start + bytes;
-        }
-    }
-    /* Glyphs can share data, so remap the whole data block once. */
-    for (int i = data; i < end; i++) {
-        font[i] = (unsigned char)(map[font[i] & 0x0F] | (map[font[i] >> 4] << 4));
-    }
-    return font;
+    return Load_Alloc_Data(CCFileClass("SCOREFNT.FNT"));
 }
 void Init_CDROM_Access(void);
 

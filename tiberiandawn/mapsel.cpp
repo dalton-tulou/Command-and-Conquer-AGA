@@ -495,11 +495,21 @@ void Map_Selection(void)
                                     183,
                                     123,
                                     154};
-    // static char const _greenpal[]={0,1,0x42,3,0x43,5,0x44,7,0x44,9,10,1,12,13,0x41,15};
-    static char const _greenpal[] = {
+    static char const _greenpal_win[] = {
         0, 0x41, 0x42, 0x43, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44};
-    static char const _othergreenpal[] = {
+    static char const _othergreenpal_win[] = {
         0, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x26, 0x26, 0x26, 0x26, 0x26, 0x26, 0x26, 0x26, 0x26};
+    /*
+    ** 320x200 uses the DOS score font SCOREFNT.FNT, whose letters are in colours 8, 6, 4, 2
+    ** and 14 (top row to bottom); the other palettes are the Windows ones for 12GRNGRD.FNT
+    ** (colours 2-5). The DOS green palette is that of C&C for DOS;
+    ** the other one follows it (entry 1 at the bottom, 2-5 from the top).
+    */
+    static char const _greenpal_dos[] = {0, 1, 0x42, 3, 0x43, 5, 0x44, 7, 0x44, 9, 10, 1, 12, 13, 0x41, 15};
+    static char const _othergreenpal_dos[] = {0, 0, 0x22, 0, 0x23, 0, 0x24, 0, 0x25, 0, 0, 0, 0, 0, 0x21, 0};
+    bool dos_font = !Get_Resolution_Factor();
+    char const* _greenpal = dos_font ? _greenpal_dos : _greenpal_win;
+    char const* _othergreenpal = dos_font ? _othergreenpal_dos : _othergreenpal_win;
     static char const _regpal[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
     GraphicBufferClass backpage(20 * 6, 8);
 
@@ -1228,9 +1238,11 @@ void Print_Statistics(int country, int xpos, int ypos)
     static int const _military[] = {
         TXT_MAP_MILITARY0, TXT_MAP_MILITARY1, TXT_MAP_MILITARY2, TXT_MAP_MILITARY3, TXT_MAP_MILITARY4};
 
-    static char const _greenpal[] = {
+    static char const _greenpal_win[] = {
         0, 0x41, 0x42, 0x43, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44};
-    // static char const _greenpal[]={0,1,0x42,3,0x43,5,0x44,7,0x44,9,10,1,12,13,0x41,15};
+    /* 320x200: the DOS palette for the DOS score font (see Map_Selection). */
+    static char const _greenpal_dos[] = {0, 1, 0x42, 3, 0x43, 5, 0x44, 7, 0x44, 9, 10, 1, 12, 13, 0x41, 15};
+    char const* _greenpal = Get_Resolution_Factor() ? _greenpal_win : _greenpal_dos;
     static char _deststr[16];
 
     /* Change to the six-point font for Text_Print */
