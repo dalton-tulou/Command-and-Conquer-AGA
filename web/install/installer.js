@@ -7,10 +7,16 @@
  * games. Nothing leaves the browser.
  *
  * The page has an element per disc with the disc's key as id (gdi, nod; allied, soviet), and
- * may leave out the choice between minimal and videos (Red Alert's videos are inside MAIN.MIX).
+ * may leave out the choice between minimal and videos.
+ *
+ * Red Alert's discs each have one big encrypted MAIN.MIX with the videos and everything else
+ * in it. The page takes it apart (ramix.js): the archives in it are listed with "from", and
+ * MAIN.MIX itself ("split") becomes an empty archive in the disc's drawer, by which the game
+ * finds the disc.
  */
 import { isIso, readIso } from "./iso.js";
 import { crc16Blob, end, storedHeader } from "./lha.js";
+import { mixParts } from "./ramix.js";
 
 const $ = (id) => document.getElementById(id);
 const build = await fetch("build.json").then((r) => r.json());
@@ -74,6 +80,14 @@ function whichDisc(disc) {
   return null;
 }
 
+/** What a split file becomes: an archive with no files (u16 0, u16 flags, u16 count, u32 size). */
+const emptyMix = new Blob([new Uint8Array(10)]);
+
+/** A wanted file on a disc: { blob, time }, also one inside another file (after check). */
+function fileFor(disc, want) {
+  return want.from ? (disc.parts?.get(want.name) ?? null) : find(disc, want.name);
+}
+
 /** A file on a disc by name, in any directory; the top level first. */
 function find(disc, name) {
   if (disc.files.has(name)) return disc.files.get(name);
@@ -86,13 +100,27 @@ async function sha256(blob) {
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** Checks a disc's files against the list: { missing, unknown } (names). */
+/**
+ * Checks a disc's files against the list: { missing, unknown } (names), and parts (name →
+ * { blob, time }) with the files taken out of split ones of the known size.
+ */
 async function check(key, disc) {
   const missing = [];
   const unknown = [];
+  const parts = new Map();
   for (const want of build.discs[key].files) {
+    if (want.from) continue;
     const f = find(disc, want.name);
-    if (!f) {
+    if (!want.split || !f || f.blob.size !== want.size) continue;
+    say(`Reading ${want.name}…`);
+    const names = build.discs[key].files.filter((w) => w.from === want.name).map((w) => w.name);
+    for (const [name, blob] of await mixParts(f.blob, names)) parts.set(name, { blob, time: f.time });
+  }
+  for (const want of build.discs[key].files) {
+    const f = want.from ? (parts.get(want.name) ?? null) : find(disc, want.name);
+    if (want.from && !find(disc, want.from)) {
+      continue; /* the file it is in is missing */
+    } else if (!f) {
       missing.push(want.name);
     } else if (f.blob.size !== want.size) {
       unknown.push(want.name);
@@ -101,7 +129,7 @@ async function check(key, disc) {
       if ((await sha256(f.blob)) !== want.sha256) unknown.push(want.name);
     }
   }
-  return { missing, unknown };
+  return { missing, unknown, parts };
 }
 
 async function addFiles(files) {
@@ -138,9 +166,9 @@ function contents(videos) {
     const disc = discs[key];
     if (!disc) continue;
     for (const want of build.discs[key].files) {
-      const f = find(disc, want.name);
+      const f = fileFor(disc, want);
       const to = `${build.drawer}/${want.to}`;
-      if (f && (videos || !want.movie) && !out.has(to)) out.set(to, f);
+      if (f && (videos || !want.movie) && !out.has(to)) out.set(to, want.split ? { blob: emptyMix, time: f.time } : f);
     }
   }
   return [...out];

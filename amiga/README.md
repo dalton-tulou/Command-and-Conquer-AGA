@@ -257,14 +257,28 @@ Dawn's page leaves that folder in place. The archive `redalert.lha` holds the dr
 with `REDALERT`, `ReadMe.txt` (`amiga/ReadMe-RedAlert.txt`), the project icons `Allied.info`
 and `Soviet.info` (tool types `DISC=1` or `DISC=2` and `DISPLAY`; the sides' emblems from
 `ref/icon/ra-candidates/emblems-v3/allied-1.png` and `soviet-1.png`), `REDALERT.INI`
-(`DOSMode=yes`, both intros on), `REDALERT.MIX` from either disc, and each disc's `MAIN.MIX` in
-`disk1/` (Allied, volume `CD1`) and `disk2/` (Soviet, `CD2`). There is no choice without the
-videos: they are inside `MAIN.MIX`, which is encrypted. `REDALERT.MIX` is checked by SHA-256,
-the `MAIN.MIX` files by size. Without disc 2 the Soviet icon is left out.
+(`DOSMode=yes`, both intros on with the videos, off without) and `REDALERT.MIX` from either
+disc. Each disc (Allied in `disk1/`, volume `CD1`; Soviet in `disk2/`, `CD2`) has one
+encrypted `MAIN.MIX` with everything else; the page takes it apart (`web/install/ramix.js`:
+the header's Blowfish key is RSA-encrypted with the game's public key, as `common/pkstraw.cpp`)
+and writes the archives in it as they are: `ALLIES`, `CONQUER`, `GENERAL`, `INTERIOR`,
+`RUSSIAN`, `SCORES`, `SNOW`, `SOUNDS` and `TEMPERAT.MIX` (85 MB, byte for byte the same on both
+discs) once in `REDALERT/`, and with "With the videos" `MOVIES1.MIX` (369 MB) in `disk1/` and
+`MOVIES2.MIX` (415 MB) in `disk2/`. The scenario editor's `EDHI` and `EDLO.MIX` are left out.
+In place of `MAIN.MIX` each disc's drawer gets an empty archive of 10 bytes: the game looks for
+a `MAIN.MIX` to know that a disc's data is there (`Change_Local_Dir`), and finds the archives
+loose before it looks inside one. `ORIGINAL-FILES.md` lists the archives inside `MAIN.MIX`
+(`tools/src/ramix.ts list` shows them, `extract` writes them out). `REDALERT.MIX` is checked by
+SHA-256, `MAIN.MIX` by size. Without disc 2 the Soviet icon is left out.
 
-Tested in the browser pane with the two ISO images of EA's 1999 re-release: both discs were
-recognised, and every entry of the 936 MB archive had the right path and CRC. Not yet tried:
-unpacking it with `lha` or on an Amiga.
+Tested in the browser pane with the two ISO images of EA's 1999 re-release (2026-12-21): both
+discs were recognised; "Minimal" gave a 106 MB archive ("With the videos" would be 855 MB, not
+written) that `lha t` passes, with the archives' SHA-256 as in `ORIGINAL-FILES.md` and both intros
+off. Unpacked and run in FS-UAE with the `redalert` branch's build (the game is not on `main`
+yet: build the page with `GAME_BUILD` pointing at that build): the Allied icon starts at the main
+menu, and Allied mission 1 shows its briefing as text (it waits for OK, also with
+`AMIGA_START`) and runs at 20 ticks/s, the same as with the whole `MAIN.MIX`. With `MOVIES1.MIX`
+loose in `disk1/` the briefing videos play. Not yet tried on an Amiga.
 
 ## Screen and input
 

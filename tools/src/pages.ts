@@ -13,7 +13,11 @@
  *               emblems-v3/allied-1.png and soviet-1.png) that start REDALERT from disc 1 or 2
  *   build.json  what the page needs to know: the version, the drawer and archive names, the
  *               INI file, the icons, and the discs' files with size and SHA-256 from
- *               amiga/ORIGINAL-FILES.md, so the page can check them
+ *               amiga/ORIGINAL-FILES.md, so the page can check them. Red Alert: the page
+ *               takes each disc's MAIN.MIX apart (web/install/ramix.js); the archives in it
+ *               are listed with "from", the videos go in the disc's drawer, the rest (the
+ *               same on both discs) in the game's drawer, and MAIN.MIX itself ("split")
+ *               becomes an empty archive there, by which the game finds the disc
  *
  * Usage: tsx src/pages.ts [--ra] [--publish]
  *   --ra       Red Alert instead of Tiberian Dawn
@@ -51,9 +55,9 @@ const game = ra
       page: "web/redalert",
       site: "redalert",
       pictures: [["the Allied emblem", alliedPng], ["the Soviet emblem", sovietPng]],
-      /* One line per side's intro: the videos are inside MAIN.MIX, so they are always there. */
+      /* One line per side's intro, which needs the videos. */
       ini: ["[Paths]", "DataPath=PROGDIR:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "DOSMode=yes", "",
-        "[Intro]", "PlayIntroDisk1=yes", "PlayIntroDisk2=yes", ""],
+        "[Intro]", "PlayIntroDisk1={videos}", "PlayIntroDisk2={videos}", ""],
       identify: "MAIN.MIX",
       discs: {
         allied: { label: "CD1", title: "Disc 1 (Allied)", required: true, dirs: { "data-ra/": "", "data-ra/allied/": "disk1/" } },
@@ -147,34 +151,52 @@ if (!ra) icons.push({ to: `${game.drawer}/${game.drawer}.info`, file: "icon-{dis
 
 /*
  * The discs' files, from amiga/ORIGINAL-FILES.md: the files marked as in the Amiga package
- * in the directories of each disc. Videos and other big files are only checked by size on
- * the page (hashing them takes long, and much memory).
+ * in the directories of each disc, and in the archives listed "Inside" one of them. Videos
+ * and other big files are only checked by size on the page (hashing them takes long, and
+ * much memory); so are the archives inside another file, which is known by its size.
  */
-interface Want { name: string; to: string; size: number; sha256: string; movie: boolean; quick: boolean }
+interface Want { name: string; to: string; size: number; sha256: string; movie: boolean; quick: boolean; from?: string; split?: boolean }
 type DiscKey = keyof typeof game.discs;
 const discs = Object.fromEntries(
   Object.entries(game.discs).map(([key, d]) => [key, { label: d.label, title: d.title, required: d.required, files: [] as Want[] }]),
 ) as Record<DiscKey, { label: string; title: string; required: boolean; files: Want[] }>;
 let section: { key: string; dir: string }[] = [];
+let from: string | undefined;
+const sectionOf = (dir: string) => {
+  const d = dir.replace(/\/?$/, "/");
+  return Object.entries(game.discs).flatMap(([key, disc]) =>
+    d in disc.dirs ? [{ key, dir: (disc.dirs as Record<string, string>)[d] }] : [],
+  );
+};
 for (const line of fs.readFileSync(path.join(repo, "amiga/ORIGINAL-FILES.md"), "utf8").split("\n")) {
   const dir = line.match(/^Directory `([^`]+)`/)?.[1];
   if (dir !== undefined) {
-    const d = dir.replace(/\/?$/, "/");
-    section = Object.entries(game.discs).flatMap(([key, disc]) =>
-      d in disc.dirs ? [{ key, dir: (disc.dirs as Record<string, string>)[d] }] : [],
-    );
+    section = sectionOf(dir);
+    from = undefined;
+    continue;
+  }
+  const inside = line.match(/^Inside `(.+)\/([^/`]+)`/);
+  if (inside) {
+    section = sectionOf(inside[1]);
+    from = inside[2].toUpperCase();
+    for (const { key } of section) {
+      const outer = discs[key as DiscKey].files.find((f) => f.name === from);
+      if (outer) outer.split = true;
+    }
     continue;
   }
   const row = line.match(/^\| (\S+\.MIX) \| (\d+) \| `([0-9a-f]{64})` \| x \|$/i);
   if (!row) continue;
   for (const { key, dir } of section) {
-    const movie = /^MOVIES\./i.test(row[1]);
+    const movie = /^MOVIES\d?\./i.test(row[1]);
     const size = Number(row[2]);
-    discs[key as DiscKey].files.push({ name: row[1].toUpperCase(), to: dir + row[1].toLowerCase(), size, sha256: row[3], movie, quick: movie || size > 64 << 20 });
+    /* Archives from inside another: the videos in the disc's drawer, the rest shared. */
+    const to = (from && !movie ? "" : dir) + row[1].toLowerCase();
+    discs[key as DiscKey].files.push({ name: row[1].toUpperCase(), to, size, sha256: row[3], movie, quick: movie || size > 64 << 20 || !!from, ...(from ? { from } : {}) });
   }
 }
 const counts = Object.values(discs).map((d) => d.files.length);
-const expected = ra ? [2, 2] : [13, 2];
+const expected = ra ? [12, 12] : [13, 2];
 if (counts.join() !== expected.join()) {
   console.error(`amiga/ORIGINAL-FILES.md: expected ${expected.join(" + ")} files, found ${counts.join(" + ")}`);
   process.exit(1);

@@ -108,12 +108,20 @@
     <div class="disc" id="allied"><b>Disc 1 (Allied)</b><span class="source"></span><div class="notes"></div></div>
     <div class="disc" id="soviet"><b>Disc 2 (Soviet)</b><span class="source"></span><div class="notes"></div></div>
   </div>
-  <p class="warn" id="second-warning" hidden>Without disc 2 there is no Soviet icon: the Soviet campaign
-    and its videos are on disc 2.</p>
-  <p class="lead">Each disc's MAIN.MIX holds all of that side's data, the videos included, so the
-    archive is large: about 460 MB with disc 1, and 940 MB with both.</p>
+  <p class="warn" id="second-warning" hidden>Without disc 2 there is no Soviet icon, and no Soviet
+    videos.</p>
 
-  <h2>2. Choose the display</h2>
+  <h2>2. Choose what to install</h2>
+  <div class="choice">
+    <label><input type="radio" name="kind" id="minimal" checked>
+      <b>Minimal</b><span class="size" id="size-min"></span>
+      <small>The game with music, sound and speech, without the videos. The briefings are shown as text.</small></label>
+    <label><input type="radio" name="kind" id="videos">
+      <b>With the videos</b><span class="size" id="size-videos"></span>
+      <small>Also the intro, the briefings and the cut scenes, of each disc you added.</small></label>
+  </div>
+
+  <h2>3. Choose the display</h2>
   <div class="choice">
     <label><input type="radio" name="display" id="pal" checked>
       <b>PAL</b><span class="size">320×256, 50 Hz</span>
@@ -125,7 +133,7 @@
   <p class="lead">This goes in the icons (the tool type <code>DISPLAY</code>), and can be changed
     later in each icon's Information on Workbench.</p>
 
-  <h2>3. Make the archive</h2>
+  <h2>4. Make the archive</h2>
   <div class="actions">
     <button id="make" disabled>Make redalert.lha</button>
     <a id="download" hidden></a>

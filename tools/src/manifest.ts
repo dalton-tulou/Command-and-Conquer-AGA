@@ -8,30 +8,51 @@
 ** when a file with the same hash is in the Amiga package (build-m68k/package/CONQUER).
 */
 import { createHash } from "crypto";
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "fs";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "fs";
 import { dirname, join, resolve } from "path";
+import { nameOf, readMixFile } from "./ramix.ts";
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), "../..");
 
 interface Source {
     dir: string;
     release: string;
+    /** Red Alert: the installer page takes these files apart, and uses them and the
+     ** archives inside them but the editor's (listed with "parts"). */
+    parts?: string[];
 }
+
+/* Red Alert: the archives in MAIN.MIX that the game does not read (the scenario editor's). */
+const unusedParts = new Set(["EDHI.MIX", "EDLO.MIX", "EDITOR.MIX"]);
 
 const sources: Source[] = [
     { dir: "data", release: "C&C Gold Win95, freeware with community patch (v1.06, exact build unknown)" },
     { dir: "data-dos", release: "C&C DOS ENG v1.22, disk 1 (GDI) ISO" },
     { dir: "data-dos/disk1", release: "C&C DOS ENG v1.22, disk 1 (GDI) ISO, videos" },
     { dir: "data-dos/disk2", release: "C&C DOS ENG v1.22, disk 2 (Nod) ISO" },
-    { dir: "data-ra", release: "Red Alert, EA re-release 1999 (freeware 2008), both discs, INSTALL/REDALERT.MIX" },
-    { dir: "data-ra/allied", release: "Red Alert, EA re-release 1999 (freeware 2008), Allied disc (CD1)" },
-    { dir: "data-ra/soviet", release: "Red Alert, EA re-release 1999 (freeware 2008), Soviet disc (CD2)" },
+    { dir: "data-ra", release: "Red Alert, EA re-release 1999 (freeware 2008), both discs, INSTALL/REDALERT.MIX", parts: [] },
+    { dir: "data-ra/allied", release: "Red Alert, EA re-release 1999 (freeware 2008), Allied disc (CD1)", parts: ["MAIN.MIX"] },
+    { dir: "data-ra/soviet", release: "Red Alert, EA re-release 1999 (freeware 2008), Soviet disc (CD2)", parts: ["MAIN.MIX"] },
 ];
 
 const packageDirs = ["build-m68k/package/CONQUER", "build-m68k-ra/package/REDALERT"].map((d) => join(root, d));
 
 function sha256(path: string): string {
     return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+/** SHA-256 of `size` bytes of a file from `offset`, read in pieces. */
+function sha256Range(path: string, offset: number, size: number): string {
+    const hash = createHash("sha256");
+    const fd = openSync(path, "r");
+    const buf = Buffer.alloc(8 << 20);
+    for (let done = 0; done < size; ) {
+        const n = readSync(fd, buf, 0, Math.min(buf.length, size - done), offset + done);
+        hash.update(buf.subarray(0, n));
+        done += n;
+    }
+    closeSync(fd);
+    return hash.digest("hex");
 }
 
 const packaged = new Set<string>();
@@ -74,9 +95,22 @@ for (const src of sources) {
     for (const f of files) {
         const p = join(dir, f);
         const hash = sha256(p);
-        lines.push(`| ${f} | ${statSync(p).size} | \`${hash}\` | ${packaged.has(hash) ? "x" : ""} |`);
+        const amiga = src.parts ? true : packaged.has(hash);
+        lines.push(`| ${f} | ${statSync(p).size} | \`${hash}\` | ${amiga ? "x" : ""} |`);
     }
     lines.push("");
+    for (const f of files.filter((name) => src.parts?.includes(name.toUpperCase()))) {
+        const p = join(dir, f);
+        const h = await readMixFile(p);
+        lines.push(`### Inside ${f}`, "", `Inside \`${src.dir}/${f}\`, taken apart by the installer page.`, "");
+        lines.push("| File | Bytes | SHA-256 | Amiga |", "|---|---:|---|:---:|");
+        for (const e of [...h.entries].sort((a, b) => nameOf(a.id).localeCompare(nameOf(b.id)))) {
+            const name = nameOf(e.id);
+            const hash = sha256Range(p, h.dataStart + e.offset, e.size);
+            lines.push(`| ${name} | ${e.size} | \`${hash}\` | ${unusedParts.has(name) ? "" : "x"} |`);
+        }
+        lines.push("");
+    }
 }
 
 const out = join(root, "amiga/ORIGINAL-FILES.md");

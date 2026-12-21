@@ -22,32 +22,43 @@ REQUIREMENTS
 - A 68060 with FPU and 68060.library installed (e.g. Blizzard 1260)
 - AmigaOS 3.x
 - About 32 MB of fast RAM
-- About 940 MB free on a hard disk or card (460 MB with disc 1 only)
+- About 110 MB free on a hard disk or card without the videos; with them
+  370 MB more for disc 1's, and 415 MB more for disc 2's
 
 
 FILES YOU NEED FROM THE ORIGINAL GAME
 -------------------------------------
 
 The files come from Red Alert, EA's 1999 re-release (the freeware discs):
-disc 1 (Allied, volume CD1) and disc 2 (Soviet, volume CD2). Each disc's
-MAIN.MIX has that side's data and videos, and both have the same name, so
-each goes in a drawer of its own inside the game's drawer:
+disc 1 (Allied, volume CD1) and disc 2 (Soviet, volume CD2). Each disc has
+one big MAIN.MIX with the game data and that disc's videos. The installer
+page takes it apart, so that the game's drawer gets:
 
   REDALERT.MIX         25,046,328 bytes   from INSTALL on either disc
-  disk1/MAIN.MIX      454,605,294 bytes   from disc 1 (Allied)
-  disk2/MAIN.MIX      500,577,414 bytes   from disc 2 (Soviet)
+  ALLIES.MIX, CONQUER.MIX, GENERAL.MIX, INTERIOR.MIX, RUSSIAN.MIX,
+  SCORES.MIX, SNOW.MIX, SOUNDS.MIX, TEMPERAT.MIX
+                       85,180,157 bytes   from MAIN.MIX, the same on both discs
+  disk1/MAIN.MIX               10 bytes   an empty archive: disc 1 is there
+  disk2/MAIN.MIX               10 bytes   the same for disc 2
 
-The sizes tell you whether you have the right version. Upper or lower case
-in the file names does not matter. The installer page makes the archive
-with these files from your discs.
+and, if you choose the videos:
+
+  disk1/MOVIES1.MIX   369,362,336 bytes   from disc 1's MAIN.MIX
+  disk2/MOVIES2.MIX   415,334,456 bytes   from disc 2's MAIN.MIX
+
+Upper or lower case in the file names does not matter. The original
+disk1/MAIN.MIX and disk2/MAIN.MIX, whole, work as well.
+
+Without the videos the mission briefings are shown as text, and the game
+starts at the main menu.
 
 
 STARTING
 --------
 
 Double-click the Allied or the Soviet icon in the game's drawer. Each starts
-the game as if that disc were in the drive: the first start plays that
-side's intro. Press Esc to skip a video.
+the game as if that disc were in the drive: with the videos, the first
+start plays that side's intro. Press Esc to skip a video.
 
 From a Shell, type REDALERT DISC=1 or REDALERT DISC=2 (or ALLIED, SOVIET).
 

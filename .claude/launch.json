@@ -13,6 +13,13 @@
       "runtimeArgs": ["tools/serve.mjs", "build-m68k/pages"],
       "env": { "PORT": "5181" },
       "port": 5181
+    },
+    {
+      "name": "installer-ra",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/serve.mjs", "build-m68k-ra/pages"],
+      "env": { "PORT": "5184" },
+      "port": 5184
     }
   ]
 }
