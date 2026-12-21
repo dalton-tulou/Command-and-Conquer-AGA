@@ -4,22 +4,46 @@
     {
       "name": "tools-out",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["tools/serve.mjs"],
+      "runtimeArgs": [
+        "tools/serve.mjs"
+      ],
       "port": 5180
     },
     {
       "name": "installer",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["tools/serve.mjs", "build-m68k/pages"],
-      "env": { "PORT": "5181" },
+      "runtimeArgs": [
+        "tools/serve.mjs",
+        "build-m68k/pages"
+      ],
+      "env": {
+        "PORT": "5181"
+      },
       "port": 5181
     },
     {
       "name": "installer-ra",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["tools/serve.mjs", "build-m68k-ra/pages"],
-      "env": { "PORT": "5184" },
+      "runtimeArgs": [
+        "tools/serve.mjs",
+        "build-m68k-ra/pages"
+      ],
+      "env": {
+        "PORT": "5184"
+      },
       "port": 5184
+    },
+    {
+      "name": "site-docs",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/serve.mjs",
+        "docs"
+      ],
+      "env": {
+        "PORT": "5185"
+      },
+      "port": 5185
     }
   ]
 }
