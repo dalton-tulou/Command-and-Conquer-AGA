@@ -1,7 +1,7 @@
 /*
  * Builds the installer pages for GitHub Pages: web/install with libarchive.js for Tiberian
  * Dawn (in build-m68k/pages), or with --ra web/redalert and the same scripts for Red Alert
- * (in build-m68k-ra/pages, published to the folder redalert/ of the site). Each has
+ * (in build-m68k-ra/pages, published to the folder redalert/ of the site, docs/redalert/). Each has
  *
  *   base.lha    the game (stripped) and its ReadMe.txt in the game's drawer, compressed with
  *               lha; the page adds the icons, the INI file and the MIX files from the
@@ -21,9 +21,10 @@
  *
  * Usage: tsx src/pages.ts [--ra] [--publish]
  *   --ra       Red Alert instead of Tiberian Dawn
- *   --publish  also commit the page to the branch gh-pages (made if missing): Tiberian Dawn
- *              at the top, Red Alert in redalert/, each leaving the other in place. Pushing
- *              it is left to you: git push origin gh-pages
+ *   --publish  also copy the page to docs/ and commit only that, on the current branch
+ *              (main; GitHub Pages serves main's /docs): Tiberian Dawn at the top, Red
+ *              Alert in docs/redalert/, each leaving the other in place. Pushing is left to
+ *              you: git push origin main
  *
  * Needs lha (LHa for UNIX) and the cross build, as amiga-package.ts does. Look at the page
  * with: node serve.mjs ../build-m68k/pages (or ../build-m68k-ra/pages)
@@ -221,23 +222,18 @@ fs.writeFileSync(path.join(out, "build.json"), JSON.stringify(info, null, 1) + "
 console.log(`${out}: ${info.game} version ${info.version} (${info.commit}), base.lha ${(info.baseSize / 1048576).toFixed(1)} MB`);
 
 /*
- * --publish: one commit on gh-pages with the page as it is now. Tiberian Dawn's page is the
- * top of the site and Red Alert's is in redalert/; each replaces only its own files.
+ * --publish: one commit on main with the page as it is now, in docs/ (GitHub Pages serves the
+ * branch main, folder /docs). Tiberian Dawn's page is the top of the site and Red Alert's is in
+ * docs/redalert/; each replaces only its own files, and the commit holds only those.
  */
 if (process.argv.includes("--publish")) {
-  const tree = fs.mkdtempSync(path.join(os.tmpdir(), "cnc-gh-pages-"));
-  const exists = git("branch", "--list", "gh-pages") !== "";
-  git("worktree", "add", ...(exists ? [tree, "gh-pages"] : ["--orphan", "-b", "gh-pages", tree]));
-  try {
-    const target = path.join(tree, game.site);
-    const keep = new Set([".git", "redalert"]);
-    if (game.site) fs.rmSync(target, { recursive: true, force: true });
-    else for (const name of fs.readdirSync(tree)) if (!keep.has(name)) fs.rmSync(path.join(tree, name), { recursive: true });
-    fs.cpSync(out, target, { recursive: true });
-    execFileSync("git", ["add", "-A"], { cwd: tree });
-    execFileSync("git", ["commit", "-q", "-m", `${game.name} installer page for version ${info.version} (${info.commit})`], { cwd: tree, stdio: "inherit" });
-    console.log("Committed to gh-pages. Push it with: git push origin gh-pages");
-  } finally {
-    git("worktree", "remove", "--force", tree);
-  }
+  const docs = path.join(repo, "docs");
+  const target = path.join(docs, game.site);
+  if (game.site) fs.rmSync(target, { recursive: true, force: true });
+  else if (fs.existsSync(docs)) for (const name of fs.readdirSync(docs)) if (name !== "redalert") fs.rmSync(path.join(docs, name), { recursive: true });
+  fs.cpSync(out, target, { recursive: true });
+  const paths = game.site ? [`docs/${game.site}`] : ["docs", ":(exclude)docs/redalert"];
+  git("add", "-A", "--", ...paths);
+  execFileSync("git", ["commit", "-q", "-m", `${game.name} installer page for version ${info.version} (${info.commit})`, "--", ...paths], { cwd: repo, stdio: "inherit" });
+  console.log("Committed to docs/ on this branch. Push it with: git push origin main");
 }

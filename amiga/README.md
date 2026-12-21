@@ -220,8 +220,9 @@ from the title screen in the 8 MagicWB colors, `ref/icon/conquer-logo-200x100-ma
 `npx tsx src/logo-icon.ts --magicwb ../ref/icon/conquer-logo-200x100-magicwb.png 100 200`, with the tool
 type `DISPLAY=PAL` or `DISPLAY=NTSC`), and `build.json` (the version, and the size and SHA-256 of every
 disc file, read from `amiga/ORIGINAL-FILES.md`). To look at it, run the preview configuration
-`installer` or `node tools/serve.mjs build-m68k/pages`. `--publish` also commits the page to the
-branch `gh-pages`; pushing it and turning on Pages for that branch is done by hand.
+`installer` or `node tools/serve.mjs build-m68k/pages`. `--publish` also copies the page to `docs/`
+on the current branch (main) and commits only that; GitHub Pages serves the branch `main`,
+folder `/docs`. Pushing is done by hand.
 
 On the page:
 
@@ -251,8 +252,8 @@ same scripts, which read what differs between the games from `build.json`:
 cd tools && GAME_BUILD=../build-m68k-ra npx tsx src/pages.ts --ra
 ```
 
-builds it in `build-m68k-ra/pages` from the Red Alert build of the branch `redalert`
-(`GAME_BUILD` points at it). `--publish` puts it in `redalert/` on `gh-pages`, and Tiberian
+builds it in `build-m68k-ra/pages` from the Red Alert build
+(`GAME_BUILD` points at it). `--publish` puts it in `docs/redalert/`, and Tiberian
 Dawn's page leaves that folder in place. The archive `redalert.lha` holds the drawer `REDALERT`
 with `REDALERT`, `ReadMe.txt` (`amiga/ReadMe-RedAlert.txt`), the project icons `Allied.info`
 and `Soviet.info` (tool types `DISC=1` or `DISC=2` and `DISPLAY`; the sides' emblems from
