@@ -108,8 +108,9 @@ over the program's. `debug.log` writes which mode was chosen.
 
 The icon's picture is read by `amiga-package.ts` from `ref/icon/conquer-icon.png` (gitignored, not
 in the repository): a PNG with a palette in Workbench 3.x's four colors (grey 170,170,170, black,
-white, blue 102,136,187), any size (the current one is 200×100). A transparent color becomes the
-grey background, and other colors give an error. If the file is missing, a small "C&C" is drawn.
+white, blue 102,136,187) or in the 8 MagicWB colors (those and 123,123,123, 175,175,175,
+170,144,124, 255,169,151; the icon then gets 3 bitplanes), any size (the current one is 200×100).
+A transparent color becomes the grey background, and other colors give an error. If the file is missing, a small "C&C" is drawn.
 
 Technically: `ScreenHeight` becomes 256 in PAL. `AMIGA_GAME_VIEW` (externs.h) switches the screen
 display: the whole picture once a mission has started (end of `Start_Scenario`), only the top
@@ -215,7 +216,8 @@ cd tools && npx tsx src/pages.ts
 builds the page in `build-m68k/pages`: the page, libarchive.js (RAR, ZIP and 7-Zip, from
 `tools/node_modules`), `base.lha` (the stripped game and `ReadMe.txt`, compressed with `lha`, which must be
 installed), the game's icon in two versions, `icon-pal.info` and `icon-ntsc.info` (the logo
-from the title screen, `ref/icon/conquer-logo-200x100-v3.png` from `logo-icon.ts`, with the tool
+from the title screen in the 8 MagicWB colors, `ref/icon/conquer-logo-200x100-magicwb.png`, made with
+`npx tsx src/logo-icon.ts --magicwb ../ref/icon/conquer-logo-200x100-magicwb.png 100 200`, with the tool
 type `DISPLAY=PAL` or `DISPLAY=NTSC`), and `build.json` (the version, and the size and SHA-256 of every
 disc file, read from `amiga/ORIGINAL-FILES.md`). To look at it, run the preview configuration
 `installer` or `node tools/serve.mjs build-m68k/pages`. `--publish` also commits the page to the

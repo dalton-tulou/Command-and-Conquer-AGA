@@ -4,7 +4,11 @@
  * Workbench 3.x colours: the red C in the blue pen, since red is not among the four, the metal
  * and the centre in black, grey and white with error diffusion; outside the logo is pen 0.
  *
- *   npx tsx src/logo-icon.ts [out.png] [height] [width]
+ * With --magicwb it uses the 8 MagicWB colours instead (the 4 above and medium grey, light
+ * grey, beige and pink): the metal in the five greys, the gold cross in beige and pink, the C
+ * in pink shaded with black; error diffusion stays within each of the three parts.
+ *
+ *   npx tsx src/logo-icon.ts [--magicwb] [out.png] [height] [width]
  *
  * Writes a palette PNG (default ../ref/icon/conquer-logo.png, gitignored) that
  * iconPictureFromPng reads, an enlarged preview next to it, and an .info to try on
@@ -20,10 +24,12 @@ import { amigaIcon } from "./amiga-icon.js";
 import zlib from "node:zlib";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const out = process.argv[2] ?? path.join(root, "ref/icon/conquer-logo.png");
-const H = Number(process.argv[3] ?? 42);
+const magicWB = process.argv.includes("--magicwb");
+const args = process.argv.slice(2).filter((a) => a !== "--magicwb");
+const out = args[0] ?? path.join(root, "ref/icon/conquer-logo.png");
+const H = Number(args[1] ?? 42);
 /* Optional icon width; the round logo keeps its shape and is centred, the sides background. */
-const wantW = process.argv[4] ? Number(process.argv[4]) : undefined;
+const wantW = args[2] ? Number(args[2]) : undefined;
 
 const dir = path.join(root, "data-dos");
 const mixes = fs
@@ -63,6 +69,15 @@ const WB: [number, number, number][] = [
   [255, 255, 255],
   [102, 136, 187],
 ];
+/** MagicWB: the Workbench colours, then medium grey, light grey, beige and pink. */
+const MWB: [number, number, number][] = [
+  ...WB,
+  [123, 123, 123],
+  [175, 175, 175],
+  [170, 144, 124],
+  [255, 169, 151],
+];
+const PAL = magicWB ? MWB : WB;
 
 /** The red C: the only part drawn with the blue pen, since red is not among the four. */
 const isRed = ([r, g, b]: [number, number, number]) => r > 70 && g < r * 0.45 && b < r * 0.45;
@@ -88,12 +103,16 @@ const isGold = ([r, g, b]: [number, number, number]) => r > 60 && g > r * 0.45 &
 const SS = 6;
 const lum = new Float32Array(W * H);
 const red = new Float32Array(W * H);
+/* The red channel of the C's own samples: its shading. */
+const redL = new Float32Array(W * H);
+const gold = new Uint8Array(W * H);
 const inside = new Float32Array(W * H);
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) {
     let l = 0,
       rd = 0,
       gd = 0,
+      rl = 0,
       inn = 0;
     for (let sy = 0; sy < SS; sy++) {
       for (let sx = 0; sx < SS; sx++) {
@@ -101,8 +120,10 @@ for (let y = 0; y < H; y++) {
         const v = cy - ry + ((y + (sy + 0.5) / SS) / H) * 2 * ry;
         if (((u - cx) / rx) ** 2 + ((v - cy) / ry) ** 2 <= 1) inn++;
         const c = rgbAt(Math.floor(u), Math.floor(v));
-        if (isRed(c)) rd++;
-        else {
+        if (isRed(c)) {
+          rd++;
+          rl += c[0];
+        } else {
           l += luma(c);
           if (isGold(c)) gd++;
         }
@@ -112,13 +133,39 @@ for (let y = 0; y < H; y++) {
     const n = SS * SS;
     lum[i] = rd < n ? tone(l / (n - rd), gd * 2 >= n - rd) : 0;
     red[i] = rd / n;
+    redL[i] = rd ? rl / rd : 0;
+    gold[i] = rd < n && gd * 2 >= n - rd ? 1 : 0;
     inside[i] = inn / n;
   }
 }
 
 /* Error diffusion on lightness: the C between black and blue, the rest between black, grey
- * and white. Error does not leak into the background or across the C's edge. */
+ * and white. Error does not leak into the background or across the C's edge. With MagicWB
+ * each part (metal, gold, C) has its own pens, and error stays within the part. */
 const LEVEL = [170, 0, 255, 0];
+/** MagicWB pens of each part with the lightness each stands for. */
+const MWB_METAL: [number, number][] = [
+  [1, 0],
+  [4, 153],
+  [0, 170],
+  [5, 187],
+  [2, 255],
+];
+const MWB_GOLD: [number, number][] = [
+  [1, 0],
+  [6, 170],
+  [7, 250],
+];
+const MWB_C: [number, number][] = [
+  [1, 0],
+  [7, 255],
+];
+/** The C's shading from its red: the darkest red black, bright red pink. */
+const cTone = (r: number) => Math.min(255, Math.max(0, (r - 60) * 1.6));
+const part = (i: number) => (red[i] >= 0.5 ? 2 : magicWB && gold[i] ? 1 : 0);
+const nearest = (levels: [number, number][], v: number) =>
+  levels.reduce((a, l) => (Math.abs(v - l[1]) < Math.abs(v - a[1]) ? l : a));
+if (magicWB) for (let i = 0; i < W * H; i++) if (red[i] >= 0.5) lum[i] = red[i] > 0.75 ? cTone(redL[i]) : 0;
 const pens = new Uint8Array(W * H);
 const DIFFUSE = 0.6;
 for (let y = 0; y < H; y++) {
@@ -128,7 +175,11 @@ for (let y = 0; y < H; y++) {
     const c = red[i] >= 0.5;
     const v = lum[i];
     let pen: number, err: number;
-    if (c) {
+    if (magicWB) {
+      const [p, l] = nearest(c ? MWB_C : gold[i] ? MWB_GOLD : MWB_METAL, v);
+      pen = p;
+      err = v - l;
+    } else if (c) {
       pen = red[i] > 0.75 ? 3 : 1;
       err = 0;
     } else {
@@ -142,7 +193,7 @@ for (let y = 0; y < H; y++) {
         yy = y + dy;
       if (xx < 0 || xx >= W || yy >= H) return;
       const j = yy * W + xx;
-      if (inside[j] < 0.5 || red[j] >= 0.5) return;
+      if (inside[j] < 0.5 || part(j) !== part(i)) return;
       lum[j] += err * w * DIFFUSE;
     };
     spread(1, 0, 7 / 16);
@@ -152,7 +203,7 @@ for (let y = 0; y < H; y++) {
   }
 }
 
-/* Palette PNG (colour type 3) in the Workbench colours. */
+/* Palette PNG (colour type 3) in the Workbench or MagicWB colours. */
 function palettePng(w: number, h: number, px: Buffer): Buffer {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
     let c = n;
@@ -182,7 +233,7 @@ function palettePng(w: number, h: number, px: Buffer): Buffer {
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
-    chunk("PLTE", Buffer.from(WB.flat())),
+    chunk("PLTE", Buffer.from(PAL.flat())),
     chunk("IDAT", zlib.deflateSync(raw)),
     chunk("IEND", Buffer.alloc(0)),
   ]);
@@ -200,10 +251,10 @@ const PX = 2,
 const pw = W * PX + 2 * M,
   ph = H * PY + 2 * M;
 const prev = new Uint8Array(pw * ph * 3);
-for (let i = 0; i < pw * ph; i++) prev.set(WB[0], i * 3);
+for (let i = 0; i < pw * ph; i++) prev.set(PAL[0], i * 3);
 for (let y = 0; y < H * PY; y++)
   for (let x = 0; x < W * PX; x++)
-    prev.set(WB[pens[Math.floor(y / PY) * W + Math.floor(x / PX)]], ((y + M) * pw + x + M) * 3);
+    prev.set(PAL[pens[Math.floor(y / PY) * W + Math.floor(x / PX)]], ((y + M) * pw + x + M) * 3);
 fs.writeFileSync(out.replace(/\.png$/, "-preview.png"), encodePng(pw, ph, prev));
 
 fs.writeFileSync(

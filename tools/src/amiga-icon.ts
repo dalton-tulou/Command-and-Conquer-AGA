@@ -4,8 +4,9 @@
  *
  * The game's picture is read from ref/icon/conquer-icon.png (gitignored, not ours to commit):
  * a palette PNG in the 4 Workbench 3.x colours (grey 170,170,170, black, white, blue
- * 102,136,187), any size; a transparent colour becomes the background grey (pen 0). Without
- * the file a small 4-colour "C&C" drawn here is used.
+ * 102,136,187), or in the 8 MagicWB colours (those and 123,123,123, 175,175,175, 170,144,124,
+ * 255,169,151), any size; a transparent colour becomes the background grey (pen 0). Without
+ * the file a small 4-colour "C&C" drawn here is used. An icon with MagicWB pens gets 3 planes.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -71,25 +72,29 @@ function planes(pixels: Uint8Array, width: number, height: number, depth: number
 export interface IconPicture {
   width: number;
   height: number;
-  /** Pens 0-3, one byte per pixel. */
+  /** Pens 0-3, or 0-7 with MagicWB, one byte per pixel. */
   pixels: Uint8Array;
 }
 
-/** Workbench 3.x pens 0-3. */
+/** Workbench 3.x pens 0-3, then the MagicWB pens 4-7. */
 const WB_PENS: [number, number, number][] = [
   [170, 170, 170],
   [0, 0, 0],
   [255, 255, 255],
   [102, 136, 187],
+  [123, 123, 123],
+  [175, 175, 175],
+  [170, 144, 124],
+  [255, 169, 151],
 ];
 
-/** A palette PNG in the Workbench colours as pens; throws on any other colour. */
+/** A palette PNG in the Workbench or MagicWB colours as pens; throws on any other colour. */
 export function iconPictureFromPng(file: string): IconPicture {
   const png = readPalettePng(fs.readFileSync(file));
   const map = png.palette.map(([r, g, b], i) => {
     if (png.alpha[i] !== undefined && png.alpha[i] < 128) return 0;
     const pen = WB_PENS.findIndex(([pr, pg, pb]) => pr === r && pg === g && pb === b);
-    if (pen < 0) throw new Error(`${file}: colour ${r},${g},${b} is not one of the 4 Workbench colours`);
+    if (pen < 0) throw new Error(`${file}: colour ${r},${g},${b} is not one of the 8 MagicWB colours`);
     return pen;
   });
   const pixels = new Uint8Array(png.pixels.length);
@@ -110,7 +115,8 @@ export interface IconOptions {
 export function amigaIcon(o: IconOptions): Buffer {
   const width = o.picture?.width ?? 40;
   const height = o.picture?.height ?? 20;
-  const depth = 2;
+  const pixels = o.picture?.pixels ?? picture(width, height);
+  const depth = pixels.some((p) => p > 3) ? 3 : 2;
 
   const d = Buffer.alloc(78);
   d.writeUInt16BE(WB_DISKMAGIC, 0);
@@ -152,7 +158,7 @@ export function amigaIcon(o: IconOptions): Buffer {
   img.writeUInt8((1 << depth) - 1, 14); // PlanePick
   img.writeUInt8(0, 15); // PlaneOnOff
   img.writeUInt32BE(0, 16); // NextImage
-  const data = planes(o.picture?.pixels ?? picture(width, height), width, height, depth);
+  const data = planes(pixels, width, height, depth);
 
   const str = (s: string) => {
     const b = Buffer.alloc(4 + s.length + 1);
@@ -173,10 +179,10 @@ export function amigaIcon(o: IconOptions): Buffer {
 export const gameIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-icon.png");
 
 /**
- * The C&C logo from the title screen (TITLE.CPS), made by logo-icon.ts; the installer page's
- * package uses it.
+ * The C&C logo from the title screen (TITLE.CPS) in the MagicWB colours, made by
+ * logo-icon.ts --magicwb; the installer page's package uses it.
  */
-export const logoIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-logo-200x100-v3.png");
+export const logoIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-logo-200x100-magicwb.png");
 
 /**
  * The icon shipped with the game: the tool type DISPLAY=PAL by default (or NTSC), the other
