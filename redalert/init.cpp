@@ -1325,6 +1325,18 @@ void Anim_Init(void)
     if (SlowPalette) {
         AnimControl.OptionFlags |= VQAOPTF_SLOWPAL;
     }
+#ifdef __amigaos__
+    /*
+    ** Amiga, as TD: the loader reads up to 6 frames ahead (NumFrameBufs) and decodes them
+    ** when loaded, and their sound is queued in the mixer (vqaaudio_amiga.cpp), so a slow
+    ** read or a slow frame is caught up later. If the pictures still fall behind the sound,
+    ** frames are skipped (no VQACFGF_NOSKIP) instead of the video running slow.
+    ** Sound blocks of 2048 bytes (1024 samples); the ring holds about 3 s of mono sound.
+    */
+    AnimControl.DrawFlags &= ~VQACFGF_NOSKIP;
+    AnimControl.HMIBufSize = 2048;
+    AnimControl.AudioBufSize = 64 * 2048;
+#endif
 #ifdef DSOUND_BUILD
     AnimControl.SoundObject = SoundObject;
     AnimControl.PrimaryBufferPtr = PrimaryBufferPtr;

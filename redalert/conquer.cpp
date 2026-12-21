@@ -83,6 +83,7 @@
 #include "common/paths.h"
 #include "common/vqatask.h"
 #include "common/vqaloader.h"
+#include "common/vqadrawer.h"
 #include "common/settings.h"
 #include "common/winasm.h"
 #include "common/amiga_stats.h"
@@ -2235,6 +2236,14 @@ void Go_Editor(bool flag)
  * HISTORY:                                                                                    *
  *   07/04/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
+#ifdef __amigaos__
+#include "common/amiga_screen.h"
+/* Time spent reading the video from its MIX file, to tell slow disk reads from slow decoding. */
+static unsigned long amiga_read_us, amiga_read_calls, amiga_read_bytes, amiga_seek_us, amiga_seek_calls, amiga_seek_bytes;
+void VQA_AudioStats(unsigned long* us, unsigned long* bytes);
+void Amiga_File_Stats(const char* where);
+#endif
+
 int MixFileHandler(VQAHandle* vqa, int action, void* buffer, int nbytes)
 {
     CCFileClass* file;
@@ -2254,9 +2263,18 @@ int MixFileHandler(VQAHandle* vqa, int action, void* buffer, int nbytes)
     ** Any error code returned will be remapped by VQA library into
     ** VQAERR_READ.
     */
-    case VQACMD_READ:
+    case VQACMD_READ: {
+#ifdef __amigaos__
+        unsigned long t0 = Amiga_Timer_Us();
+#endif
         error = (file->Read(buffer, (unsigned short)nbytes) != (unsigned short)nbytes);
+#ifdef __amigaos__
+        amiga_read_us += Amiga_Timer_Us() - t0;
+        amiga_read_calls++;
+        amiga_read_bytes += nbytes;
+#endif
         break;
+    }
 
     /*
     **	VQACMD_WRITE is analogous to VQACMD_READ.
@@ -2277,9 +2295,32 @@ int MixFileHandler(VQAHandle* vqa, int action, void* buffer, int nbytes)
     ** Any error code returned will be remapped by VQA library into
     ** VQAERR_SEEK.
     */
-    case VQACMD_SEEK:
+    case VQACMD_SEEK: {
+#ifdef __amigaos__
+        unsigned long t0 = Amiga_Timer_Us();
+        /*
+        ** A seek in a big file on a FAT card (fat95) took 160 ms on an A1200, and the
+        ** loader skips a chunk in most frames: the title video lost two thirds of its
+        ** frames. Reading past a short distance costs far less.
+        */
+        if (nbytes > 0 && nbytes <= 256 * 1024) {
+            static char skip[4096];
+            error = 0;
+            for (int left = nbytes; left > 0 && !error;) {
+                int n = left < (int)sizeof(skip) ? left : (int)sizeof(skip);
+                error = (file->Read(skip, n) != n);
+                left -= n;
+            }
+        } else
+#endif
         error = (file->Seek(nbytes, SEEK_CUR) == -1);
+#ifdef __amigaos__
+        amiga_seek_us += Amiga_Timer_Us() - t0;
+        amiga_seek_calls++;
+        amiga_seek_bytes += nbytes;
+#endif
         break;
+    }
 
     /*
     **	VQACMD_OPEN asks that you open your stream for access.
@@ -2465,6 +2506,91 @@ extern GraphicBufferClass VQ640;
 
 extern void Play_Movie_GlyphX(const char* movie_name, ThemeType theme, bool immediate);
 
+#ifdef __amigaos__
+/*
+** As TD: the rows the playing video covers in SysMemPage (VQA_ConfigureDrawer centres it), for
+** the video C2P (Amiga_Video_*). Amiga_Movie_Begin returns false when that C2P is not
+** available: the frames then go to the screen page and the normal Show.
+*/
+static int amiga_movie_y, amiga_movie_rows;
+static VQAHandle* amiga_movie_vqa;
+
+static bool Amiga_Movie_Begin(VQAHandle* vqa)
+{
+    unsigned long frames, us;
+    VQA_DecodeStats(&frames, &us); /* from zero (the frames read ahead in VQA_Open count) */
+    amiga_movie_vqa = vqa;
+    amiga_movie_rows = vqa->Header.ImageHeight;
+    amiga_movie_y = (vqa->Config.ImageHeight - vqa->Header.ImageHeight) / 2;
+    if (vqa->Header.ImageWidth != 320 || !vqa->VQABuf->FrameData->Image) {
+        DBG_INFO("Video C2P off (picture %dx%d, block %dx%d): frames go through the screen page",
+                 vqa->Header.ImageWidth,
+                 vqa->Header.ImageHeight,
+                 vqa->Header.BlockWidth,
+                 vqa->Header.BlockHeight);
+        return false;
+    }
+    if (!Amiga_Video_Begin()) {
+        DBG_INFO("Video C2P off (%s): frames go through the screen page", Amiga_Video_Error());
+        return false;
+    }
+    /* The queued, already decoded picture goes straight to the C2P (VQ_Call_Back). */
+    vqa->VQABuf->Drawer.Direct = 1;
+    return true;
+}
+
+static void Amiga_Movie_End(void)
+{
+    unsigned long dframes, dus;
+    VQA_DecodeStats(&dframes, &dus);
+    DBG_INFO("Video reading: %lu reads, %lu KB, %lu ms; %lu seeks, %lu KB, %lu ms",
+             amiga_read_calls,
+             amiga_read_bytes / 1024,
+             amiga_read_us / 1000,
+             amiga_seek_calls,
+             amiga_seek_bytes / 1024,
+             amiga_seek_us / 1000);
+    amiga_read_us = amiga_read_calls = amiga_read_bytes = amiga_seek_us = amiga_seek_calls = amiga_seek_bytes = 0;
+    {
+        unsigned long aus, abytes;
+        VQA_AudioStats(&aus, &abytes);
+        DBG_INFO("Video sound: %d channel(s), %lu KB decoded in %lu ms",
+                 amiga_movie_vqa->VQABuf->Audio.Channels,
+                 abytes / 1024,
+                 aus / 1000);
+    }
+    if (dframes) {
+        DBG_INFO("Video decoding: %lu frames, %lu.%02lu ms per frame (when loaded, into the queue)",
+                 dframes,
+                 dus / dframes / 1000,
+                 dus / dframes % 1000 / 10);
+    }
+    if (Amiga_Video_Active()) {
+        unsigned long frames, c2p_us, wait_us;
+        Amiga_Video_Stats(&frames, &c2p_us, &wait_us);
+        if (frames) {
+            DBG_INFO("Video C2P: %lu frames, %lu.%02lu ms C2P and %lu.%02lu ms waiting for the bitmap per frame",
+                     frames,
+                     c2p_us / frames / 1000,
+                     c2p_us / frames % 1000 / 10,
+                     wait_us / frames / 1000,
+                     wait_us / frames % 1000 / 10);
+        }
+        /* The screen page gets the last frame, as without the video C2P. */
+        VQAFrameNode* last = amiga_movie_vqa->VQABuf->Flipper.CurFrame;
+        if (last && last->Image) {
+            int w = amiga_movie_vqa->Header.ImageWidth;
+            int pitch = SysMemPage.Get_Width() + SysMemPage.Get_XAdd() + SysMemPage.Get_Pitch();
+            for (int y = 0; y < amiga_movie_rows; y++) {
+                memcpy((unsigned char*)SysMemPage.Get_Offset() + (amiga_movie_y + y) * pitch, last->Image + y * w, w);
+            }
+        }
+        Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL, Settings.Video.InterpolationMode);
+        Amiga_Video_End();
+    }
+}
+#endif
+
 void Play_Movie(char const* name, ThemeType theme, bool clrscrn, bool immediate)
 {
 #ifdef REMASTER_BUILD
@@ -2585,7 +2711,26 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn, bool immediate)
                 // Set_Palette(BlackPalette);
                 SysMemPage.Clear();
                 InMovie = true;
+#ifdef __amigaos__
+                Amiga_File_Stats(fullname);
+                unsigned long amiga_t0 = Amiga_Timer_Us();
+                Amiga_Movie_Begin(vqa);
+#endif
                 VQA_Play(vqa, VQAMODE_RUN);
+#ifdef __amigaos__
+                Amiga_Movie_End();
+                {
+                    VQAStatistics st;
+                    VQA_GetStats(vqa, &st);
+                    DBG_INFO("Video %s: %d frames, %d drawn, %d skipped, %lu ms%s",
+                             fullname,
+                             vqa->Header.Frames,
+                             (int)st.FramesDrawn,
+                             (int)st.FramesSkipped,
+                             (Amiga_Timer_Us() - amiga_t0) / 1000,
+                             (AnimControl.OptionFlags & VQAOPTF_AUDIO) ? "" : " (no sound)");
+                }
+#endif
                 VQA_Close(vqa);
                 // Resume_Audio_Thread();
                 InMovie = false;
@@ -3317,16 +3462,27 @@ int VQ_Call_Back(unsigned char*, int)
         Keyboard->Clear();
     }
     Check_VQ_Palette_Set();
-#ifdef MOVIE640
-    if (IsVQ640) {
-        VQ640.Blit(SeenBuff);
-    } else {
-        Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL, Settings.Video.InterpolationMode);
-    }
-#else
-    Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL);
+#ifdef __amigaos__
+    if (Amiga_Video_Active()) {
+        /* As TD: the queued, decoded picture to the hidden bitmap, shown at the next vertical blank. */
+        Amiga_Video_Frame(amiga_movie_vqa->VQABuf->Flipper.CurFrame->Image,
+                          amiga_movie_vqa->Header.ImageWidth,
+                          amiga_movie_y,
+                          amiga_movie_rows);
+    } else
 #endif
-    Frame_Limiter();
+    {
+#ifdef MOVIE640
+        if (IsVQ640) {
+            VQ640.Blit(SeenBuff);
+        } else {
+            Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL, Settings.Video.InterpolationMode);
+        }
+#else
+        Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL);
+#endif
+        Frame_Limiter();
+    }
 
     if ((BreakoutAllowed || Debug_Flag) && key == KN_ESC) {
         Keyboard->Clear();

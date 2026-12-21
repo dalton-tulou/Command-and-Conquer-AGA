@@ -346,6 +346,27 @@ int VQA_Load_SND1(VQAHandle* handle, unsigned iffsize)
     return VQAERR_NONE;
 }
 
+#ifdef __amigaos__
+extern "C" unsigned long Amiga_Timer_Us(void);
+/* Time spent decoding the videos' IMA ADPCM sound, for the video statistics. */
+static unsigned long snd2_us, snd2_bytes;
+void VQA_AudioStats(unsigned long* us, unsigned long* bytes)
+{
+    *us = snd2_us;
+    *bytes = snd2_bytes;
+    snd2_us = snd2_bytes = 0;
+}
+#define SND2_TIMED(call)                                                                                               \
+    do {                                                                                                               \
+        unsigned long t0 = Amiga_Timer_Us();                                                                           \
+        call;                                                                                                          \
+        snd2_us += Amiga_Timer_Us() - t0;                                                                              \
+        snd2_bytes += decomp_size;                                                                                     \
+    } while (0)
+#else
+#define SND2_TIMED(call) call
+#endif
+
 int VQA_Load_SND2(VQAHandle* handle, unsigned iffsize)
 {
     VQAAudio* audio = &handle->VQABuf->Audio;
@@ -371,7 +392,7 @@ int VQA_Load_SND2(VQAHandle* handle, unsigned iffsize)
 
         audio->AdcpmInfo.lpSource = (char*)buffer;
         audio->AdcpmInfo.lpDest = (char*)audio->TempBuf;
-        sosCODECDecompressData(&audio->AdcpmInfo, decomp_size);
+        SND2_TIMED(sosCODECDecompressData(&audio->AdcpmInfo, decomp_size));
         audio->TempBufSize = decomp_size;
 
         return VQAERR_NONE;
@@ -385,7 +406,7 @@ int VQA_Load_SND2(VQAHandle* handle, unsigned iffsize)
 
     audio->AdcpmInfo.lpSource = (char*)buffer;
     audio->AdcpmInfo.lpDest = (char*)audio->Buffer;
-    sosCODECDecompressData(&audio->AdcpmInfo, decomp_size);
+    SND2_TIMED(sosCODECDecompressData(&audio->AdcpmInfo, decomp_size));
     audio->AudBufPos += decomp_size;
 
     for (unsigned i = 0; i < (decomp_size / config->HMIBufSize); ++i) {
