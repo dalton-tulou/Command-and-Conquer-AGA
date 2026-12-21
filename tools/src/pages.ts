@@ -125,9 +125,10 @@ fs.rmSync(stage, { recursive: true });
 /*
  * The icons go in by the page, with the display mode the player chose: one file per icon
  * and mode, {display} in the name standing for pal or ntsc. An icon with a disc is only put
- * in when the player has that disc.
+ * in when the player has that disc. A project icon gets an empty file of its name next to it:
+ * Workbench 2.0 and later does not show an icon whose file is missing.
  */
-interface Icon { to: string; file: string; disc?: string }
+interface Icon { to: string; file: string; disc?: string; project?: boolean }
 const icons: Icon[] = [];
 for (const display of ["PAL", "NTSC"] as const) {
   const other = display === "PAL" ? "NTSC" : "PAL";
@@ -145,7 +146,7 @@ for (const display of ["PAL", "NTSC"] as const) {
       toolTypes: [`DISC=${disc}`, `DISPLAY=${display}`, `(DISPLAY=${other})`],
     });
     fs.writeFileSync(path.join(out, `${side.toLowerCase()}-${lower}.info`), icon);
-    if (display === "PAL") icons.push({ to: `${game.drawer}/${side}.info`, file: `${side.toLowerCase()}-{display}.info`, disc: key });
+    if (display === "PAL") icons.push({ to: `${game.drawer}/${side}.info`, file: `${side.toLowerCase()}-{display}.info`, disc: key, project: true });
   }
 }
 if (!ra) icons.push({ to: `${game.drawer}/${game.drawer}.info`, file: "icon-{display}.info" });

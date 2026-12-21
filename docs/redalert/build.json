@@ -23,12 +23,14 @@
   {
    "to": "REDALERT/Allied.info",
    "file": "allied-{display}.info",
-   "disc": "allied"
+   "disc": "allied",
+   "project": true
   },
   {
    "to": "REDALERT/Soviet.info",
    "file": "soviet-{display}.info",
-   "disc": "soviet"
+   "disc": "soviet",
+   "project": true
   }
  ],
  "identify": "MAIN.MIX",

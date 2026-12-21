@@ -226,6 +226,8 @@ async function makeArchive() {
       if (icon.disc && !discs[icon.disc]) continue;
       const blob = await fetch(icon.file.replace("{display}", display)).then((r) => r.blob());
       icons.push([icon.to, { blob, time: now }]);
+      /* Workbench shows no project icon without its file: an empty one goes next to it. */
+      if (icon.project) icons.push([icon.to.replace(/\.info$/, ""), { blob: new Blob([]), time: now }]);
     }
     const ini = build.ini.join("\n").replaceAll("{videos}", videos ? "yes" : "no");
     const entries = [
