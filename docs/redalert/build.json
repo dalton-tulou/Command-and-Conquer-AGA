@@ -1,0 +1,266 @@
+{
+ "game": "Red Alert",
+ "version": "0.2",
+ "date": "2026-12-21",
+ "commit": "d7b566e",
+ "drawer": "REDALERT",
+ "archive": "redalert.lha",
+ "ini": [
+  "[Paths]",
+  "DataPath=PROGDIR:",
+  "",
+  "[Video]",
+  "Windowed=no",
+  "HardwareCursor=no",
+  "DOSMode=yes",
+  "",
+  "[Intro]",
+  "PlayIntroDisk1={videos}",
+  "PlayIntroDisk2={videos}",
+  ""
+ ],
+ "icons": [
+  {
+   "to": "REDALERT/Allied.info",
+   "file": "allied-{display}.info",
+   "disc": "allied"
+  },
+  {
+   "to": "REDALERT/Soviet.info",
+   "file": "soviet-{display}.info",
+   "disc": "soviet"
+  }
+ ],
+ "identify": "MAIN.MIX",
+ "baseSize": 1160393,
+ "discs": {
+  "allied": {
+   "label": "CD1",
+   "title": "Disc 1 (Allied)",
+   "required": true,
+   "files": [
+    {
+     "name": "REDALERT.MIX",
+     "to": "redalert.mix",
+     "size": 25046328,
+     "sha256": "ad5ad68a08d1d6bb073324e91beb02543deeb9e1b8dca922f3cef768dda07b53",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "MAIN.MIX",
+     "to": "disk1/main.mix",
+     "size": 454605294,
+     "sha256": "512beab10095f2422498f16ce468fca613bf6bec2a6257bbc18a1d01691d1482",
+     "movie": false,
+     "quick": true,
+     "split": true
+    },
+    {
+     "name": "ALLIES.MIX",
+     "to": "allies.mix",
+     "size": 309406,
+     "sha256": "924758890db6c5951e66a791b70affef39845ff55ad5db418975ae4e3b9a4835",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "CONQUER.MIX",
+     "to": "conquer.mix",
+     "size": 2177047,
+     "sha256": "c4ec4a72f46d84dad45c3c2064143f1b766454a24141e4461009d3c643f80b1f",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "GENERAL.MIX",
+     "to": "general.mix",
+     "size": 14932344,
+     "sha256": "0aa3815ce37a0f7c594435d2a02a210c52bffe3ca5086f25bcbf54fc0ac62a10",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "INTERIOR.MIX",
+     "to": "interior.mix",
+     "size": 247425,
+     "sha256": "f24caa121864510410fd31f4c1104de5feb432331d8117cce0ae9e0ada25c530",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "MOVIES1.MIX",
+     "to": "disk1/movies1.mix",
+     "size": 369362336,
+     "sha256": "62701f097a39c435a377689c86c54d1bb6cc87d28dba9537f6e80b3d0b52a501",
+     "movie": true,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "RUSSIAN.MIX",
+     "to": "russian.mix",
+     "size": 266077,
+     "sha256": "15907dfe52a45fbc539087be1411e73ea97a35fdf6cf04465c4cf8d349d3984e",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "SCORES.MIX",
+     "to": "scores.mix",
+     "size": 64171360,
+     "sha256": "313ef2e4e9dfe33d0d282d078d9c545fe1aff4748375f062d2da2a96f93c0846",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "SNOW.MIX",
+     "to": "snow.mix",
+     "size": 1030861,
+     "sha256": "fa1b5effb56842fc7ed3396a9cec4828bbad7890778865979159cf58bd81fedf",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "SOUNDS.MIX",
+     "to": "sounds.mix",
+     "size": 1006778,
+     "sha256": "f6f426dc99b67e06b98290bfd9174ff37d2ec4e1e245c696a45040dc77ca23f0",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "TEMPERAT.MIX",
+     "to": "temperat.mix",
+     "size": 1038859,
+     "sha256": "bbba229efd38c227808f315100998a49a969b620a445ca8e3a73ef73073f1c90",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    }
+   ]
+  },
+  "soviet": {
+   "label": "CD2",
+   "title": "Disc 2 (Soviet)",
+   "required": false,
+   "files": [
+    {
+     "name": "REDALERT.MIX",
+     "to": "redalert.mix",
+     "size": 25046328,
+     "sha256": "ad5ad68a08d1d6bb073324e91beb02543deeb9e1b8dca922f3cef768dda07b53",
+     "movie": false,
+     "quick": false
+    },
+    {
+     "name": "MAIN.MIX",
+     "to": "disk2/main.mix",
+     "size": 500577414,
+     "sha256": "cbcddf7fc75b2924728a2698307b97605557528b99e5f175d3d5de8f6c96de3c",
+     "movie": false,
+     "quick": true,
+     "split": true
+    },
+    {
+     "name": "ALLIES.MIX",
+     "to": "allies.mix",
+     "size": 309406,
+     "sha256": "924758890db6c5951e66a791b70affef39845ff55ad5db418975ae4e3b9a4835",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "CONQUER.MIX",
+     "to": "conquer.mix",
+     "size": 2177047,
+     "sha256": "c4ec4a72f46d84dad45c3c2064143f1b766454a24141e4461009d3c643f80b1f",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "GENERAL.MIX",
+     "to": "general.mix",
+     "size": 14932344,
+     "sha256": "0aa3815ce37a0f7c594435d2a02a210c52bffe3ca5086f25bcbf54fc0ac62a10",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "INTERIOR.MIX",
+     "to": "interior.mix",
+     "size": 247425,
+     "sha256": "f24caa121864510410fd31f4c1104de5feb432331d8117cce0ae9e0ada25c530",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "MOVIES2.MIX",
+     "to": "disk2/movies2.mix",
+     "size": 415334456,
+     "sha256": "3f2c8711d0f9978b47b9365b1a8d41a12f7d873d352fb2b0253c4deb06d76f35",
+     "movie": true,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "RUSSIAN.MIX",
+     "to": "russian.mix",
+     "size": 266077,
+     "sha256": "15907dfe52a45fbc539087be1411e73ea97a35fdf6cf04465c4cf8d349d3984e",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "SCORES.MIX",
+     "to": "scores.mix",
+     "size": 64171360,
+     "sha256": "313ef2e4e9dfe33d0d282d078d9c545fe1aff4748375f062d2da2a96f93c0846",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "SNOW.MIX",
+     "to": "snow.mix",
+     "size": 1030861,
+     "sha256": "fa1b5effb56842fc7ed3396a9cec4828bbad7890778865979159cf58bd81fedf",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "SOUNDS.MIX",
+     "to": "sounds.mix",
+     "size": 1006778,
+     "sha256": "f6f426dc99b67e06b98290bfd9174ff37d2ec4e1e245c696a45040dc77ca23f0",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    },
+    {
+     "name": "TEMPERAT.MIX",
+     "to": "temperat.mix",
+     "size": 1038859,
+     "sha256": "bbba229efd38c227808f315100998a49a969b620a445ca8e3a73ef73073f1c90",
+     "movie": false,
+     "quick": true,
+     "from": "MAIN.MIX"
+    }
+   ]
+  }
+ }
+}
