@@ -1,6 +1,6 @@
 COMMAND & CONQUER (TIBERIAN DAWN) FOR AGA AMIGA
 ===============================================
-Version 0.2 (21.12.2026)
+Version 0.3 (26.12.2026)
 
 This is a port of Command & Conquer (1995) to the AGA Amiga. It is based on
 Vanilla Conquer, which builds on the game's source code that EA released
