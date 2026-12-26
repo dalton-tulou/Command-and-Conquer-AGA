@@ -2,7 +2,7 @@
  * Writes Amiga icons (.info, the OS 1.3-3.1 DiskObject format) for the game: a tool
  * icon for the game (CONQUER) with its tool types, or a project icon that starts it.
  *
- * The game's picture is read from ref/icon/conquer-icon.png (gitignored, not ours to commit):
+ * The game's picture is read from ref/icon/conquer-logo-200x100-magicwb.png (gitignored, not ours to commit):
  * a palette PNG in the 4 Workbench 3.x colours (grey 170,170,170, black, white, blue
  * 102,136,187), or in the 8 MagicWB colours (those and 123,123,123, 175,175,175, 170,144,124,
  * 255,169,151), any size; a transparent colour becomes the background grey (pen 0). Without
@@ -176,13 +176,11 @@ export function amigaIcon(o: IconOptions): Buffer {
   return Buffer.concat(parts);
 }
 
-export const gameIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-icon.png");
-
 /**
- * The C&C logo from the title screen (TITLE.CPS) in the MagicWB colours, made by
- * logo-icon.ts --magicwb; the installer page's package uses it.
+ * The game's icon: the C&C logo from the title screen (TITLE.CPS) in the MagicWB colours,
+ * made by logo-icon.ts --magicwb.
  */
-export const logoIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-logo-200x100-magicwb.png");
+export const gameIconPng = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../ref/icon/conquer-logo-200x100-magicwb.png");
 
 /**
  * The icon shipped with the game: the tool type DISPLAY=PAL by default (or NTSC), the other

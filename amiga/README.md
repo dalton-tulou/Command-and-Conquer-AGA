@@ -106,8 +106,9 @@ just `PAL` or `NTSC`). The package's icon has `DISPLAY=PAL` and `(DISPLAY=NTSC)`
 alternative. A project icon that starts the game can also have the tool type, and it then wins
 over the program's. `debug.log` writes which mode was chosen.
 
-The icon's picture is read by `amiga-package.ts` from `ref/icon/conquer-icon.png` (gitignored, not
-in the repository): a PNG with a palette in Workbench 3.x's four colors (grey 170,170,170, black,
+The icon's picture, the logo from the title screen, is read by `amiga-package.ts`, `uae-game.ts` and
+`pages.ts` from `ref/icon/conquer-logo-200x100-magicwb.png` (made with `logo-icon.ts`, see the installer
+page below; gitignored, not in the repository): a PNG with a palette in Workbench 3.x's four colors (grey 170,170,170, black,
 white, blue 102,136,187) or in the 8 MagicWB colors (those and 123,123,123, 175,175,175,
 170,144,124, 255,169,151; the icon then gets 3 bitplanes), any size (the current one is 200×100).
 A transparent color becomes the grey background, and other colors give an error. If the file is missing, a small "C&C" is drawn.

@@ -29,7 +29,7 @@
  * Needs lha (LHa for UNIX) and the cross build, as amiga-package.ts does. Look at the page
  * with: node serve.mjs ../build-m68k/pages (or ../build-m68k-ra/pages)
  */
-import { amigaIcon, gameIcon, iconPictureFromPng, logoIconPng } from "./amiga-icon.ts";
+import { amigaIcon, gameIcon, iconPictureFromPng, gameIconPng } from "./amiga-icon.ts";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -71,7 +71,7 @@ const game = ra
       readme: "amiga/ReadMe.txt",
       page: "web/install",
       site: "",
-      pictures: [["the logo icon (logo-icon.ts)", logoIconPng]],
+      pictures: [["the logo icon (logo-icon.ts)", gameIconPng]],
       ini: ["[Paths]", "DataPath=PROGDIR:", "", "[Video]", "Windowed=no", "HardwareCursor=no", "",
         "[Intro]", "PlayIntro={videos}", ""],
       identify: "GENERAL.MIX",
@@ -134,7 +134,7 @@ for (const display of ["PAL", "NTSC"] as const) {
   const other = display === "PAL" ? "NTSC" : "PAL";
   const lower = display.toLowerCase();
   if (!ra) {
-    fs.writeFileSync(path.join(out, `icon-${lower}.info`), gameIcon(logoIconPng, display));
+    fs.writeFileSync(path.join(out, `icon-${lower}.info`), gameIcon(gameIconPng, display));
     continue;
   }
   /* Project icons: Workbench starts their default tool, which is found next to them. */
