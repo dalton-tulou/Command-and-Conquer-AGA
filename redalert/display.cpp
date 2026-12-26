@@ -86,6 +86,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "common/amiga_stats.h"
 #include "vortex.h"
 #include "xpipe.h"
 #include "common/fading.h"
@@ -1892,6 +1893,7 @@ void DisplayClass::Draw_It(bool forced)
     MapClass::Draw_It(forced);
 
     if (IsToRedraw || forced) {
+        AMIGA_TIME(AMIGA_T_RMAP);
         BStart(BENCH_TACTICAL);
         IsToRedraw = false;
 
@@ -1987,6 +1989,7 @@ void DisplayClass::Draw_It(bool forced)
                 **  an overlapped region.
                 */
                 if (HidPage.Get_IsDirectDraw()) {
+                    AMIGA_TIME(AMIGA_T_RSCROL);
                     Hide_Mouse();
                     SeenBuff.Blit(HidPage,
                                   ((oldx < 0) ? -oldx : 0) + TacPixelX,
@@ -1997,6 +2000,7 @@ void DisplayClass::Draw_It(bool forced)
                                   oldh);
                     Show_Mouse();
                 } else {
+                    AMIGA_TIME(AMIGA_T_RSCROL);
                     HidPage.Blit(HidPage,
                                  ((oldx < 0) ? -oldx : 0) + TacPixelX,
                                  ((oldy < 0) ? -oldy : 0) + TacPixelY,
@@ -2011,12 +2015,15 @@ void DisplayClass::Draw_It(bool forced)
             }
 
 #ifdef AMIGA_PROTO
-            Amiga_Note_Scroll(-oldx,
-                              -oldy,
-                              TacPixelX,
-                              TacPixelY,
-                              Lepton_To_Pixel(TacLeptonWidth),
-                              Lepton_To_Pixel(TacLeptonHeight));
+            {
+                AMIGA_TIME(AMIGA_T_RNOTE);
+                Amiga_Note_Scroll(-oldx,
+                                  -oldy,
+                                  TacPixelX,
+                                  TacPixelY,
+                                  Lepton_To_Pixel(TacLeptonWidth),
+                                  Lepton_To_Pixel(TacLeptonHeight));
+            }
 #endif
 
             if (oldx < 0)
@@ -2171,7 +2178,10 @@ void DisplayClass::Draw_It(bool forced)
         **	flagged to be redrawn.
         */
         if (HidPage.Lock()) {
-            Redraw_Icons();
+            {
+                AMIGA_TIME(AMIGA_T_RICONS);
+                Redraw_Icons();
+            }
 
             /*
             **	Draw the infantry bodies in this special layer.
@@ -2189,7 +2199,10 @@ void DisplayClass::Draw_It(bool forced)
             */
             ChronalVortex.Render();
 
-            Redraw_OIcons();
+            {
+                AMIGA_TIME(AMIGA_T_ROBJS); /* the ground units, cell by cell */
+                Redraw_OIcons();
+            }
 #endif
 
             HidPage.Unlock();
@@ -2209,26 +2222,29 @@ void DisplayClass::Draw_It(bool forced)
             **	first and then followed by all the layers in increasing altitude.
             */
             BStart(BENCH_OBJECTS);
-            for (LayerType layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
-                for (int index = 0; index < Layer[layer].Count(); index++) {
-                    ObjectClass* ptr = Layer[layer][index];
+            {
+                AMIGA_TIME(AMIGA_T_ROBJS);
+                for (LayerType layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
+                    for (int index = 0; index < Layer[layer].Count(); index++) {
+                        ObjectClass* ptr = Layer[layer][index];
 
 #ifdef SORTDRAW
-                    /*
-                    **	Techno objects are drawn as part of the cell redraw process since techno
-                    **	objects in the ground layer are handled by the Occupier and Overlapper
-                    **	pointer lists.
-                    */
-                    if (!Debug_Map && ptr->Is_Techno() && layer == LAYER_GROUND
-                        && ((TechnoClass*)ptr)->Visual_Character() == VISUAL_NORMAL)
-                        continue;
+                        /*
+                        **	Techno objects are drawn as part of the cell redraw process since techno
+                        **	objects in the ground layer are handled by the Occupier and Overlapper
+                        **	pointer lists.
+                        */
+                        if (!Debug_Map && ptr->Is_Techno() && layer == LAYER_GROUND
+                            && ((TechnoClass*)ptr)->Visual_Character() == VISUAL_NORMAL)
+                            continue;
 #endif
 
-                    //					if (ptr->What_Am_I() == RTTI_ANIM && *((AnimClass*)ptr) >= ANIM_CORPSE1 &&
-                    //*((AnimClass*)ptr) <= ANIM_CORPSE3) { 						continue;
-                    //					}
-                    assert(ptr->IsActive);
-                    ptr->Render(forced);
+                        //					if (ptr->What_Am_I() == RTTI_ANIM && *((AnimClass*)ptr) >= ANIM_CORPSE1 &&
+                        //*((AnimClass*)ptr) <= ANIM_CORPSE3) { 						continue;
+                        //					}
+                        assert(ptr->IsActive);
+                        ptr->Render(forced);
+                    }
                 }
             }
             BEnd(BENCH_OBJECTS);
@@ -2238,7 +2254,10 @@ void DisplayClass::Draw_It(bool forced)
             **	Finally, redraw the shadow overlay as necessary.
             */
             BStart(BENCH_SHROUD);
-            Redraw_Shadow();
+            {
+                AMIGA_TIME(AMIGA_T_RSHROU);
+                Redraw_Shadow();
+            }
             BEnd(BENCH_SHROUD);
         }
         HidPage.Unlock();

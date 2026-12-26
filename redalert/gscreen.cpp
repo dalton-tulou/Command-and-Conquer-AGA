@@ -45,6 +45,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "common/amiga_stats.h"
 
 GadgetClass* GScreenClass::Buttons = 0;
 
@@ -366,7 +367,10 @@ void GScreenClass::Render(void)
 
         GraphicViewPortClass* oldpage = Set_Logic_Page(HidPage);
 
-        Draw_It(IsToRedraw);
+        {
+            AMIGA_TIME(AMIGA_T_RDRAW);
+            Draw_It(IsToRedraw);
+        }
 
         if (Buttons)
             Buttons->Draw_All(false);
@@ -423,7 +427,10 @@ void GScreenClass::Blit_Display(void)
 {
     BStart(BENCH_BLIT_DISPLAY);
     WWMouse->Draw_Mouse(&HidPage);
-    HidPage.Blit(SeenBuff, 0, 0, 0, 0, HidPage.Get_Width(), HidPage.Get_Height(), false);
+    {
+        AMIGA_TIME(AMIGA_T_RPAGE);
+        HidPage.Blit(SeenBuff, 0, 0, 0, 0, HidPage.Get_Width(), HidPage.Get_Height(), false);
+    }
     WWMouse->Erase_Mouse(&HidPage, false);
     BEnd(BENCH_BLIT_DISPLAY);
 }

@@ -76,6 +76,7 @@
  *   DisplayClass::Prev_Object -- Searches for the previous object on the map.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 #include "function.h"
+#include "common/amiga_stats.h"
 #include "common/fading.h"
 #include "ccini.h"
 
@@ -2095,6 +2096,7 @@ void DisplayClass::Draw_It(bool forced)
     MapClass::Draw_It(forced);
 
     if (IsToRedraw || forced) {
+        AMIGA_TIME(AMIGA_T_RMAP);
         IsToRedraw = false;
 
         /*
@@ -2184,6 +2186,7 @@ void DisplayClass::Draw_It(bool forced)
                 **  avoid blitting an overlapped region.
                 */
                 if (HidPage.Get_IsDirectDraw() && !OverlappedVideoBlits) {
+                    AMIGA_TIME(AMIGA_T_RSCROL);
                     Hide_Mouse();
                     SeenBuff.Blit(HidPage,
                                   ((oldx < 0) ? -oldx : 0) + TacPixelX,
@@ -2194,6 +2197,7 @@ void DisplayClass::Draw_It(bool forced)
                                   oldh);
                     Show_Mouse();
                 } else {
+                    AMIGA_TIME(AMIGA_T_RSCROL);
                     HidPage.Blit(HidPage,
                                  ((oldx < 0) ? -oldx : 0) + TacPixelX,
                                  ((oldy < 0) ? -oldy : 0) + TacPixelY,
@@ -2207,12 +2211,15 @@ void DisplayClass::Draw_It(bool forced)
             }
 
 #ifdef AMIGA_PROTO
-            Amiga_Note_Scroll(-oldx,
-                              -oldy,
-                              TacPixelX,
-                              TacPixelY,
-                              Lepton_To_Pixel(TacLeptonWidth),
-                              Lepton_To_Pixel(TacLeptonHeight));
+            {
+                AMIGA_TIME(AMIGA_T_RNOTE);
+                Amiga_Note_Scroll(-oldx,
+                                  -oldy,
+                                  TacPixelX,
+                                  TacPixelY,
+                                  Lepton_To_Pixel(TacLeptonWidth),
+                                  Lepton_To_Pixel(TacLeptonHeight));
+            }
 #endif
 
             if (oldx < 0)
@@ -2368,7 +2375,10 @@ void DisplayClass::Draw_It(bool forced)
         **	flagged to be redrawn.
         */
         // Redraw_Icons(CELL_BLIT_ONLY);
-        Redraw_Icons(0);
+        {
+            AMIGA_TIME(AMIGA_T_RICONS);
+            Redraw_Icons(0);
+        }
 
         /*
         **	Once the icons are drawn, duplicate the bottom line of the screen into the phantom
@@ -2387,9 +2397,12 @@ void DisplayClass::Draw_It(bool forced)
             **	Redraw the game objects layer by layer. The layer drawing occurs on the ground layer
             **	first and then followed by all the layers in increasing altituded.
             */
-            for (LayerType layer = LAYER_GROUND; layer < LAYER_COUNT; layer++) {
-                for (int index = 0; index < Layer[layer].Count(); index++) {
-                    Layer[layer][index]->Render(forced);
+            {
+                AMIGA_TIME(AMIGA_T_ROBJS);
+                for (LayerType layer = LAYER_GROUND; layer < LAYER_COUNT; layer++) {
+                    for (int index = 0; index < Layer[layer].Count(); index++) {
+                        Layer[layer][index]->Render(forced);
+                    }
                 }
             }
 
@@ -2397,10 +2410,16 @@ void DisplayClass::Draw_It(bool forced)
             **	Finally, redraw the shadow overlay as necessary.
             */
             // Colour_Debug(5);
-            Redraw_Shadow();
+            {
+                AMIGA_TIME(AMIGA_T_RSHROU);
+                Redraw_Shadow();
+            }
         }
 
-        Redraw_Shadow_Rects();
+        {
+            AMIGA_TIME(AMIGA_T_RSHROU);
+            Redraw_Shadow_Rects();
+        }
 
         HidPage.Unlock();
 

@@ -141,5 +141,22 @@ above:
 | `c2p` | `Amiga_Screen_Show` itself |
 | `skip` | frames that were skipped |
 
+`Map.Render` is divided further. These parts count both `render` and `lrendr`, in both games:
+
+| Name | What |
+|---|---|
+| `rdraw` | all of `Draw_It`: the map, the sidebar, the radar and the tabs |
+| `rmap` | the map alone; `rdraw` minus `rmap` is the sidebar and the rest |
+| `rscrol` | scrolling: the picture is moved in the chunky page |
+| `rnote` | scrolling: `Amiga_Note_Scroll` (waits, the move in the comparison copy, the blit's start) |
+| `ricons` | terrain, smudges and overlays |
+| `robjs` | units, buildings and animations (two calls per redraw in Red Alert) |
+| `rshrou` | the shroud (two calls per redraw in Tiberian Dawn) |
+| `rpage` | HidPage copied to SeenBuff |
+| `shapes` | every shape drawn, in all the parts above, without the unpacking of new frames |
+
+`shapes` is only measured with `AMIGA_STATS=2`, since the clock is read twice for every shape. Use
+`AMIGA_STATS=1` to compare the other times. The parts from `rscrol` to `rshrou` are inside `rmap`.
+
 Example from run23: 14.9 ticks/s, 32 frames/s, `render` 30–35 ms, `logic` 4–5 ms, `c2p`
 10–11 ms per tick, `sleep` 25–40 % of the time.

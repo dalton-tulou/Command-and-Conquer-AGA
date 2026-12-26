@@ -31,13 +31,16 @@ extern "C" unsigned long Amiga_Timer_Us(void)
 #define AVG_UNIT "us"
 #endif
 
-static const char* const slot_names[AMIGA_T_COUNT] = {"input", "render", "logic", "sync", "show", "c2p", "sleep", "cback", "cycle", "linput", "lrendr", "skip"};
+static const char* const slot_names[AMIGA_T_COUNT] = {"input", "render", "logic", "sync", "show", "c2p", "sleep", "cback", "cycle", "linput", "lrendr", "skip",
+                                                    "rdraw", "rmap", "rscrol", "rnote", "ricons", "robjs", "rshrou", "rpage", "shapes"};
 
 static unsigned long slot_us[AMIGA_T_COUNT];
 static unsigned long slot_calls[AMIGA_T_COUNT];
 static unsigned long ticks;
 static unsigned long groups;
 static unsigned long report_start;
+
+bool Amiga_Time_Detail;
 
 void Amiga_Time_Add(int slot, unsigned long us)
 {
@@ -94,6 +97,8 @@ void Amiga_Time_Report()
 {
     unsigned long now = Amiga_Timer_Us();
     if (report_start == 0) {
+        const char* level = getenv("AMIGA_STATS");
+        Amiga_Time_Detail = level && atoi(level) >= 2;
         report_start = now;
         return;
     }

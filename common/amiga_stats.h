@@ -23,6 +23,16 @@ enum AmigaTimeSlot
     AMIGA_T_LINPUT, /* Map.Input and Keyboard_Process in the Sync_Delay loop */
     AMIGA_T_LRENDR, /* Map.Render in the Sync_Delay loop */
     AMIGA_T_SKIP,   /* Video_Render_Frame with nothing changed: no C2P */
+    /* Parts of Map.Render, in the tick and in the Sync_Delay loop together. */
+    AMIGA_T_RDRAW,  /* Draw_It: the map, the sidebar and the tabs */
+    AMIGA_T_RMAP,   /* DisplayClass::Draw_It: the map alone (the five below and its overhead) */
+    AMIGA_T_RSCROL, /* scroll: the picture moved in the chunky page */
+    AMIGA_T_RNOTE,  /* scroll: Amiga_Note_Scroll (waits, the comparison copy, starting the blit) */
+    AMIGA_T_RICONS, /* terrain, smudges and overlays */
+    AMIGA_T_ROBJS,  /* units, buildings and animations */
+    AMIGA_T_RSHROU, /* the shroud */
+    AMIGA_T_RPAGE,  /* HidPage copied to SeenBuff */
+    AMIGA_T_SHAPES, /* every shape drawn, in all parts; only with AMIGA_STATS=2 */
     AMIGA_T_COUNT
 };
 
@@ -68,8 +78,33 @@ struct AmigaTimeScope
 };
 
 #define AMIGA_TIME(slot) AmigaTimeScope amiga_time_scope(slot)
+
+/* AMIGA_STATS=2: also time what is called so often that the clock reads would be noticed. */
+extern bool Amiga_Time_Detail;
+
+struct AmigaTimeDetailScope
+{
+    int Slot;
+    bool On;
+    unsigned long Start;
+    explicit AmigaTimeDetailScope(int slot)
+        : Slot(slot)
+        , On(Amiga_Time_Detail)
+        , Start(On ? Amiga_Timer_Us() : 0)
+    {
+    }
+    ~AmigaTimeDetailScope()
+    {
+        if (On) {
+            Amiga_Time_Add(Slot, Amiga_Timer_Us() - Start);
+        }
+    }
+};
+
+#define AMIGA_TIME_DETAIL(slot) AmigaTimeDetailScope amiga_time_detail_scope(slot)
 #else
 #define AMIGA_TIME(slot) ((void)0)
+#define AMIGA_TIME_DETAIL(slot) ((void)0)
 inline void Amiga_Time_Tick()
 {
 }

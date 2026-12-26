@@ -9,6 +9,7 @@
 // distributed with this program. You should have received a copy of the
 // GNU General Public License along with permitted additional restrictions
 // with this program. If not, see https://github.com/electronicarts/CnC_Remastered_Collection
+#include "amiga_stats.h"
 #include "debugstring.h"
 #include "graphicsviewport.h"
 #include "keyframe.h"
@@ -1251,6 +1252,7 @@ void Buffer_Frame_To_Page(int x,
                           int flags,
                           ...)
 {
+    AMIGA_TIME_DETAIL(AMIGA_T_SHAPES);
     bool use_old_drawer = true; // false; New draw system not supported in TD.
     int fade_count = 0;
     ShapeHeaderType* draw_header = nullptr;
