@@ -57,6 +57,35 @@ Only the game itself: campaign and skirmish, with the DOS discs' VQA videos if t
 
 ## Open
 
+- **Whole-screen copies in `Map.Render`** (measured 2026-12-26, parked). The parts of `Map.Render` are
+  timed since then (`AMIGA_STATS`, see `amiga/MAINLOOP.md`). A1200, `AMIGA_AUTOSCROLL`,
+  `AMIGA_STATS=1`, ms per redraw (Red Alert run8, Tiberian Dawn run27):
+
+  | | Red Alert | Tiberian Dawn |
+  |---|---|---|
+  | `rpage`: HidPage copied to SeenBuff | 6.4 | 6.3 |
+  | `rscrol`: the picture moved when scrolling | 5.0 | 2.4 |
+  | `rnote`: comparison copy, wait for the buffer swap | 4.6 | 3.1 |
+  | `ricons`: terrain | 6.0 | 3.6 |
+  | `robjs`: units, buildings | 5.1 | 4.1 |
+  | `rshrou`: the shroud | 4.0 | 4.0 |
+  | all of `render` | 33.7 | 25.2 |
+
+  The C2P's comparison costs another 5-6 ms per shown picture, however little has changed. All
+  shapes together are 6.4 and 4.5 ms (`AMIGA_STATS=2`), so faster shape loops would save only
+  2-3 ms. In this order:
+  1. Remove `rpage`: let the C2P read HidPage directly in the game (about 6 ms, also without
+     scrolling). First find what draws straight into SeenBuff (dialogs, videos, menus); those keep
+     the old way.
+  2. Red Alert's scroll copy reads SeenBuff (Tiberian Dawn moves within HidPage). It must change
+     for 1 to work.
+  3. Terrain and shroud: look closer.
+
+  Also open: a log from ordinary play (all of these are autoscroll), and Tiberian Dawn's blitter
+  moves that are dropped when scrolling with the mouse (51 against 100 made in run26; probably a
+  second move before the last picture was shown).
+  Red Alert has blitter scrolling since 2026-12-26: 14.4 to 16.3 ticks/s in the autoscroll test
+  (run7), `c2p` 21.7 to 8.6 ms, `render` 28.0 to 33.7 ms.
 - **Scrolling with the blitter** (2026-12-11, pays off on the A1200; double-buffered since 2026-12-14, no flicker):
   the map picture is moved in the bitplanes with one blit (all 8 planes as one tall picture) and
   in the C2P copy with `memmove`. A chain with one blit per plane through `QBlit` sometimes gave
