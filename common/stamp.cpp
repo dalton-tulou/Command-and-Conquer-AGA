@@ -254,6 +254,15 @@ void Buffer_Draw_Stamp_Clip(void const* thisptr,
                     dst += dst_pitch;
                 }
 
+            } else if (blit_width == 24) {
+                // Whole tile rows: with a constant size the compiler inlines the copy. On the
+                // Amiga a memcpy call goes to CopyMem in exec, which is slow for 24 bytes.
+                for (int i = 0; i < blit_height; ++i) {
+                    memcpy(dst, src, 24);
+                    dst += full_pitch;
+                    src += IconWidth;
+                }
+
             } else {
                 for (int i = 0; i < blit_height; ++i) {
                     memcpy(dst, src, blit_width);
