@@ -1,8 +1,8 @@
 {
  "game": "Tiberian Dawn",
- "version": "0.2",
- "date": "2026-12-21",
- "commit": "9c7c828",
+ "version": "0.3",
+ "date": "2026-12-26",
+ "commit": "36c088b",
  "drawer": "CONQUER",
  "archive": "conquer.lha",
  "ini": [
@@ -24,7 +24,7 @@
   }
  ],
  "identify": "GENERAL.MIX",
- "baseSize": 965882,
+ "baseSize": 966466,
  "discs": {
   "gdi": {
    "label": "GDI",
