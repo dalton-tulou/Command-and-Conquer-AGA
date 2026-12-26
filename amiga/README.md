@@ -114,7 +114,8 @@ A transparent color becomes the grey background, and other colors give an error.
 
 Technically: `ScreenHeight` becomes 256 in PAL. `AMIGA_GAME_VIEW` (externs.h) switches the screen
 display: the whole picture once a mission has started (end of `Start_Scenario`), only the top
-200 rows centred in the menus (`Select_Game`), the score screen and the map selection. The
+200 rows centred in the menus (`Select_Game`), Red Alert's startup (`Init_Game`), the score screen, the map selection and Red
+Alert's text briefing (`BGMessageBox`, which puts the previous display back afterwards). The
 mouse's y coordinate is shifted the same way. Dialogs that are centred on the screen height
 (load/save, the message box, options, sound, visual and game settings) use `DIALOG_SCREEN_H()`
 (externs.h), which is the shown height: 200 rows in the menus and 256 in the game. Otherwise, for

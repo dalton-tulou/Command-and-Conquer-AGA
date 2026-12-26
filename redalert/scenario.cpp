@@ -1440,6 +1440,12 @@ int BGMessageBox(char const* msg, int btn1, int btn2)
 #endif
     bool dosmode = (RESFACTOR == 1);
 
+#ifdef __amigaos__
+    /* The 320x200 paper centred in the 256 rows, as the menus. The palette is black here. */
+    int amiga_view_rows = Amiga_Screen_View_H();
+    AMIGA_GAME_VIEW(false);
+#endif
+
     const void* briefsnd = MFCD::Retrieve("BRIEFING.AUD");
 
     GadgetClass::Set_Color_Scheme(&ColorRemaps[PCOLOR_TYPE]);
@@ -1542,7 +1548,7 @@ int BGMessageBox(char const* msg, int btn1, int btn2)
     height += (numbuttons == 0) ? 30 : 60;
 
     int x = (SeenBuff.Get_Width() - width) / 2;
-    int y = (SeenBuff.Get_Height() - height) / 2;
+    int y = (DIALOG_SCREEN_H() - height) / 2;
 
     /*
     **	Other inits.
@@ -1831,6 +1837,9 @@ int BGMessageBox(char const* msg, int btn1, int btn2)
     default:
         break;
     }
+#ifdef __amigaos__
+    Amiga_Screen_Set_View(amiga_view_rows > 200 ? 0 : 200);
+#endif
     Show_Mouse();
 
     GadgetClass::Set_Color_Scheme(&ColorRemaps[PCOLOR_DIALOG_BLUE]);

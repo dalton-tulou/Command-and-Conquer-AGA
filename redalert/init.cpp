@@ -163,6 +163,8 @@ static void Load_Prolog_Page(void)
 //#include    <locale.h>
 bool Init_Game(int, char*[])
 {
+    /* The startup pictures are 320x200 too: centred on PAL from the start, as the menus. */
+    AMIGA_GAME_VIEW(false);
     bool dosmode = (RESFACTOR == 1);
 /*
 **	Allocate the benchmark tracking objects only if the machine and
