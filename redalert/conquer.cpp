@@ -1813,6 +1813,25 @@ bool Main_Loop()
     if (!GameActive)
         return (!GameActive);
 
+#ifdef AMIGA_PROTO
+    /*
+    ** Debug: AMIGA_AUTOSCROLL=<leptons per frame> scrolls the map in a fixed pattern
+    ** (E, S, W, N, SE, NW, then a pause), 45 frames per phase, as in Tiberian Dawn.
+    */
+    static const char* autoscroll = getenv("AMIGA_AUTOSCROLL");
+    if (autoscroll && Frame > 30) {
+        static const DirType dirs[] = {DIR_E, DIR_S, DIR_W, DIR_N, DIR_SE, DIR_NW};
+        int phase = ((Frame - 30) / 45) % 7;
+        if (phase < 6) {
+            int distance = atoi(autoscroll);
+            if (distance <= 0) {
+                distance = 32;
+            }
+            Map.Scroll_Map(dirs[phase], distance, true);
+        }
+    }
+#endif
+
     /*
     ** Call the focus loss handler
     */

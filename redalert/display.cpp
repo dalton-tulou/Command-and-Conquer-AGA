@@ -2010,6 +2010,15 @@ void DisplayClass::Draw_It(bool forced)
                 forced = true;
             }
 
+#ifdef AMIGA_PROTO
+            Amiga_Note_Scroll(-oldx,
+                              -oldy,
+                              TacPixelX,
+                              TacPixelY,
+                              Lepton_To_Pixel(TacLeptonWidth),
+                              Lepton_To_Pixel(TacLeptonHeight));
+#endif
+
             if (oldx < 0)
                 oldx = 0;
             if (oldy < 0)
