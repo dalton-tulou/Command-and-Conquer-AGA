@@ -98,8 +98,10 @@ int WWMessageBox::Process(const char* msg, const char* b1txt, const char* b2txt,
 
     /*
     **	Examine the optional button parameters. Fetch the width and starting
-    **	characters for each.
+    **	characters for each. Select the button font first: the widths below are measured
+    **	with the current font, which is whatever was printed last.
     */
+    Fancy_Text_Print(TXT_NONE, 0, 0, GadgetClass::Get_Color_Scheme(), TBLACK, TPF_TEXT);
     int bwidth = 0;
     int bheight = 0; // button width and height
     int numbuttons = 0;
@@ -136,6 +138,13 @@ int WWMessageBox::Process(const char* msg, const char* b1txt, const char* b2txt,
     TextPrintType tpf = TPF_TEXT;
 
     width = max(width, (90 * RESFACTOR));
+    if (numbuttons > 2) {
+        /*
+        **	The third button goes between the other two: make room for all three.
+        */
+        int b3width = String_Pixel_Width(b3txt) + 8;
+        width = max(width, 2 * bwidth + b3width + (16 * RESFACTOR));
+    }
     width += 40 * RESFACTOR;
     height += (numbuttons == 0) ? (40 * RESFACTOR) : (60 * RESFACTOR);
 
